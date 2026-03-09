@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- `CLAUDE.md` — project context loaded automatically into every new Claude Code session; covers Structured AI background, Ron's positioning, system architecture, directory structure, command reference, and conventions
+- `README.md` — project overview for human readers; covers the problem, three-layer architecture, frontend pages, API endpoints, command system, data model, tech stack, setup instructions, and simulated data disclaimer
+- `.gitignore` — excludes `node_modules/`, `private/`, `frontend/dist/`, `api/logs/`, `data/outputs/`, `data/edit_requests/`, `.env` files
 - `plans/todo/` and `plans/done/` directories — active plans live in `todo/`, move to `done/` automatically when all tasks are complete
 - `/create-plan` now writes named plan files (`PLAN-{id}-{slug}.md`) instead of overwriting `PLAN.md`; ID derived from linked issue filename, or auto-numbered by scanning both plan folders
 - `/execute` now resolves the plan file by name (if passed as argument) or prompts user to pick from `plans/todo/`; moves plan to `plans/done/` on full completion

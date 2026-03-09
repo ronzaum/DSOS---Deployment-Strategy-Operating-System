@@ -105,6 +105,7 @@
 | Structural team won't adopt if MEP pilot doesn't demonstrate clear value | Medium | High | Structural engineers observing from week 1. Including them in check rule design for buy-in | Active |
 | ESOP culture cuts both ways — if pilot fails, word spreads fast across all offices | Low | High | Managing expectations carefully. No company-wide announcement until Phase 1 milestones met | Active |
 | Different offices have different CAD standards | Medium | Medium | Akron standards first. Building standards library for each office during Phase 2-3 expansion | Monitoring |
+| Passing through electrical files lags they wont keep using it | Medium | High | To be determined | Active |
 
 ## Issue Log
 

@@ -12,6 +12,8 @@ import Assets from "./pages/Assets";
 import Playbook from "./pages/Playbook";
 import Knowledge from "./pages/Knowledge";
 import Intake from "./pages/Intake";
+import Inputs from "./pages/Inputs";
+import Deployments from "./pages/Deployments";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,10 +30,12 @@ const App = () => (
             <Route path="/" element={<Overview />} />
             <Route path="/clients" element={<ClientList />} />
             <Route path="/clients/:slug" element={<ClientDetail />} />
+            <Route path="/deployments" element={<Deployments />} />
             <Route path="/assets" element={<Assets />} />
             <Route path="/playbook" element={<Playbook />} />
             <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/intake" element={<Intake />} />
+            <Route path="/inputs" element={<Inputs />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

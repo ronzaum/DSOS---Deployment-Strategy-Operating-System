@@ -75,7 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!retry.ok) return null;
         return retry.json();
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`) as Error & { httpError: true; status: number };
+        err.httpError = true;
+        err.status = res.status;
+        throw err;
+      }
       return res.json();
     };
 
@@ -83,7 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await tryFetch();
       setConnected(result !== null);
       return result;
-    } catch {
+    } catch (err) {
+      if (err && typeof err === 'object' && 'httpError' in err) {
+        // API is reachable but returned a non-2xx — stay connected, let the error propagate
+        setConnected(true);
+        throw err;
+      }
       setConnected(false);
       return null;
     }

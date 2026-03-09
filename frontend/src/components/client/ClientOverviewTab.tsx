@@ -1,7 +1,7 @@
 import { IssueResolution } from "@/components/charts/IssueResolution";
-import { TrendingUp, TrendingDown, Activity, AlertTriangle } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, AlertTriangle, ArrowRight } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { ClientApiResponse, ClientIssue, ClientInteraction } from "@/types/client";
+import type { ClientApiResponse, ClientIssue, ClientInteraction, DeploymentPhase } from "@/types/client";
 
 /** Parse "X active daily" or user count from deployment state strings */
 function parseActiveUsers(users?: string): { active: number; total: number } | null {
@@ -21,15 +21,22 @@ function parseImprovement(s?: string): number | null {
   return m ? parseInt(m[1]) : null;
 }
 
-/** Derive intervention triggers from interaction history */
-function deriveInterventionTriggers(interactions: ClientInteraction[], issues: ClientIssue[]): { date: string; metric: string; action: string; outcome: string }[] {
-  const triggers: { date: string; metric: string; action: string; outcome: string }[] = [];
+/** Derive intervention triggers from interaction history and planned/in-progress phases.
+ *  Returns past entries (resolved/achieved) sorted by date desc, then upcoming phase entries.
+ *  Capped at 6 total. */
+function deriveInterventionTriggers(
+  interactions: ClientInteraction[],
+  issues: ClientIssue[],
+  phases: DeploymentPhase[]
+): { date: string; metric: string; action: string; outcome: string }[] {
+  const past: { date: string; metric: string; action: string; outcome: string }[] = [];
+  const upcoming: { date: string; metric: string; action: string; outcome: string }[] = [];
 
-  // Find issue→resolve pairs as intervention triggers
+  // Find issue→resolve pairs as intervention triggers (past)
   for (const issue of issues) {
     if (issue.resolutionDate) {
-      triggers.push({
-        date: issue.logged,
+      past.push({
+        date: issue.logged || issue.resolutionDate,
         metric: `${issue.category || "Issue"}: ${issue.severity || "unknown"} severity`,
         action: issue.resolution?.slice(0, 80) || "See issue log",
         outcome: issue.status,
@@ -37,10 +44,10 @@ function deriveInterventionTriggers(interactions: ClientInteraction[], issues: C
     }
   }
 
-  // Find milestone entries as positive triggers
+  // Find milestone entries as positive triggers (past)
   for (const entry of interactions) {
     if (entry.source === "Milestone") {
-      triggers.push({
+      past.push({
         date: entry.date,
         metric: "Milestone reached",
         action: entry.summary?.slice(0, 80) || "",
@@ -49,7 +56,36 @@ function deriveInterventionTriggers(interactions: ClientInteraction[], issues: C
     }
   }
 
-  return triggers.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  // Upcoming phases: planned or in-progress phases become forward-looking triggers
+  for (const phase of phases) {
+    const s = phase.status.toLowerCase();
+    if (s.includes("progress") || s.includes("planned")) {
+      upcoming.push({
+        date: phase.startDate || "",
+        metric: phase.name || phase.phase || "Phase",
+        action: phase.timeline || phase.duration || "Timeline TBC",
+        outcome: "Upcoming",
+      });
+    }
+  }
+
+  // Sort past desc by date, append upcoming
+  past.sort((a, b) => b.date.localeCompare(a.date));
+  return [...past, ...upcoming].slice(0, 6);
+}
+
+/** Derives the next actionable item from deployment phases or open issues.
+ *  Returns the phase name of the first in-progress or planned phase,
+ *  or the title of the first open issue, or null if nothing is actionable. */
+function deriveNextAction(phases: DeploymentPhase[], issues: ClientIssue[]): string | null {
+  const nextPhase = phases.find((p) => {
+    const s = p.status.toLowerCase();
+    return s.includes("progress") || s.includes("planned");
+  });
+  if (nextPhase) return nextPhase.name || nextPhase.phase || null;
+
+  const openIssue = issues.find((i) => i.status?.toLowerCase().includes("open"));
+  return openIssue?.title || null;
 }
 
 /** Renders Profile, Commercial, Deployment State, Quick Metrics, KPIs */
@@ -60,6 +96,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
   const ds = client.deploymentState || {};
   const issues = client.issueLog || [];
   const interactions = client.interactionHistory || [];
+  const phases = client.deploymentPlan?.phases || [];
   const adoption = ds.adoptionPercent ?? null;
 
   // Derive KPI data
@@ -68,10 +105,20 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
   const openIssues = issues.filter((i) => i.status?.toLowerCase().includes("open")).length;
   const resolvedIssues = issues.filter((i) => i.status?.toLowerCase().includes("resolved")).length;
   const resolutionRate = issues.length > 0 ? Math.round((resolvedIssues / issues.length) * 100) : null;
-  const interventionTriggers = deriveInterventionTriggers(interactions, issues);
+  const interventionTriggers = deriveInterventionTriggers(interactions, issues, phases);
+  const nextAction = deriveNextAction(phases, issues);
 
   return (
     <div className="space-y-4">
+      {/* Next Action pill — only renders when a value is derivable */}
+      {nextAction && (
+        <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+          <ArrowRight className="h-3.5 w-3.5 text-primary shrink-0" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground shrink-0">Next Action</span>
+          <span className="text-sm text-foreground font-medium">{nextAction}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Profile */}
         <InfoCard title="Profile" rows={[
@@ -96,7 +143,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
           ["Success Criteria", commercial.successCriteria],
         ]} />
 
-        {/* Deployment State */}
+        {/* Deployment State — adoption progress bar removed (shown in Quick Metrics) */}
         <div className="rounded-lg border border-border bg-card p-5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Deployment State</h3>
           <div className="space-y-3 text-sm">
@@ -109,17 +156,6 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
               </div>
             )}
             <KV label="Users" value={ds.users} />
-            {adoption !== null && (
-              <div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-muted-foreground">Adoption</span>
-                  <span className="font-mono text-foreground">{adoption}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${adoption}%` }} />
-                </div>
-              </div>
-            )}
             <KV label="Improvement" value={ds.baselineImprovement} />
             {/* Per-feature adoption breakdown */}
             {ds.adoptionByFeature && ds.adoptionByFeature.length > 0 && (
@@ -198,7 +234,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
             </div>
           </div>
 
-          {/* Lagging Indicators */}
+          {/* Lagging Indicators — Open Issues removed (already in Quick Metrics number tile) */}
           <div>
             <div className="flex items-center gap-2 mb-3">
               <TrendingDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -219,11 +255,6 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
                   status={resolutionRate >= 75 ? "good" : resolutionRate >= 50 ? "warn" : "bad"}
                 />
               )}
-              <KpiRow
-                label="Open Issues"
-                value={String(openIssues)}
-                status={openIssues === 0 ? "good" : openIssues <= 2 ? "warn" : "bad"}
-              />
             </div>
           </div>
         </div>
@@ -242,9 +273,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
                 <div key={i} className="p-4 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs text-muted-foreground">{t.date}</span>
-                    <span className={`text-[11px] font-mono px-2 py-1 rounded shrink-0 ${
-                      t.outcome.includes("Resolved") || t.outcome === "Achieved" ? "badge-phase2" : "badge-minor"
-                    }`}>{t.outcome}</span>
+                    <span className={`text-[11px] font-mono px-2 py-1 rounded shrink-0 ${outcomeBadge(t.outcome)}`}>{t.outcome}</span>
                   </div>
                   <div className="text-xs"><span className="text-muted-foreground">Trigger:</span> <span className="text-foreground">{t.metric}</span></div>
                   <div className="text-xs"><span className="text-muted-foreground">Action:</span> <span className="text-foreground">{t.action}</span></div>
@@ -269,9 +298,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
                       <td className="px-3 py-3 text-foreground text-xs">{t.metric}</td>
                       <td className="px-3 py-3 text-muted-foreground text-xs max-w-[250px] truncate">{t.action}</td>
                       <td className="px-3 py-3">
-                        <span className={`text-[11px] font-mono px-2 py-1 rounded ${
-                          t.outcome.includes("Resolved") || t.outcome === "Achieved" ? "badge-phase2" : "badge-minor"
-                        }`}>{t.outcome}</span>
+                        <span className={`text-[11px] font-mono px-2 py-1 rounded ${outcomeBadge(t.outcome)}`}>{t.outcome}</span>
                       </td>
                     </tr>
                   ))}
@@ -285,9 +312,24 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
   );
 }
 
-/** Simple key-value pair row */
+/** Maps an outcome string to the appropriate badge CSS class */
+function outcomeBadge(outcome: string): string {
+  if (outcome.includes("Resolved") || outcome === "Achieved") return "badge-phase2";
+  if (outcome === "Upcoming") return "badge-phase1";
+  return "badge-minor";
+}
+
+/** Key-value pair row. Stacks label above value when value exceeds 45 chars. */
 function KV({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
+  if (value.length > 45) {
+    return (
+      <div>
+        <span className="text-xs text-muted-foreground mb-0.5 block">{label}</span>
+        <span className="text-foreground text-xs">{value}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex justify-between gap-4">
       <span className="text-muted-foreground shrink-0">{label}</span>

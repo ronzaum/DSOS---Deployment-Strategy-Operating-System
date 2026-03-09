@@ -74,6 +74,43 @@ the app or API.
 
 ---
 
+## DS-OS Workflow — Three Parts
+
+The system operates as a three-part workflow that covers the full deployment lifecycle:
+
+- **Part 1 answers:** "What did the client say?" (capture, translate, brief)
+- **Part 2 answers:** "What do we do about it?" (prioritize, sequence, assign, unblock)
+- **Part 3 answers:** "How do we deliver it?" (package, present, ship)
+
+### Part 1: Input (done)
+Capture → Translation → Brief. Raw client signals (checklists, transcripts, meeting notes)
+come in, get parsed and translated into structured data, then packaged into product briefs
+that actionate change in the product. This is the bridge between what clients say and what
+the team builds.
+
+### Part 2: Deployment (next)
+The live operational layer. Two views:
+
+1. **Deployment Board** — A cross-client dashboard of all active deployments. Priority queues,
+   risks, requests, timelines, and success metrics. Answers: "Where are we with each client?
+   What's next to succeed? Where are we blocked?"
+
+2. **Feature Tracker** — A feature-centric view of all 7 product capabilities. How developed
+   is each feature, where has it been tested, who is working on it, how far from piloting.
+   Answers: "What's the state of our product across all clients?"
+
+### Part 3: Assets (future)
+The output layer. Once inputs have been processed and deployments are clear, this is where
+assets get created — one-pagers, slides, presentations, internal and external materials for
+presenting new features, client pilots, and deployment plans. This is the part of a DS role
+where you actually set up and package deployments for delivery.
+
+**Weekly deployment brief PDF** — triggered from Deployments page ("Generate Weekly Deployment
+Brief" button), generates Monday overview of all active deployments, priorities, risks, and
+actions. Must be configured when Part 3 is developed.
+
+---
+
 ## How the System Works
 
 ```
@@ -88,6 +125,30 @@ over HTTP. JWT auth. File watching via chokidar (auto-reloads on markdown change
 
 **Frontend** (frontend/) — React dashboard. Live polling. Reflects every command update
 within ~5 seconds. Read-only. Dark theme, data-dense.
+
+---
+
+## Dev Setup — Starting the Servers
+
+**Always use `npm run dev` for the API. Never `node server.js` directly.**
+
+`node server.js` loads the file once into memory and never reloads. If `server.js` changes
+after the process starts, the running process executes stale code — new routes don't exist,
+requests fall through to wrong handlers, and the symptoms are misleading (code looks correct
+on disk, behaviour is wrong at runtime).
+
+`npm run dev` uses `node --watch` which auto-restarts on any file change.
+
+```bash
+# API (port 3001) — always use this
+cd api && npm run dev
+
+# Frontend (port 8080)
+cd frontend && npm run dev
+```
+
+If you start the API and then modify `server.js`, the server restarts automatically within
+~1 second. If you run `node server.js` instead and modify the file, restart manually.
 
 ---
 

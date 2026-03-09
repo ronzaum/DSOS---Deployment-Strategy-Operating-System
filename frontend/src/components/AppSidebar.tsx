@@ -1,30 +1,34 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, BookOpen, Brain, Menu, X, FileBox, Inbox } from "lucide-react";
+import { LayoutDashboard, Users, BookOpen, Brain, Menu, X, FileBox, FolderInput, Rocket } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const navItems = [
   { title: "Overview", path: "/", icon: LayoutDashboard },
   { title: "Clients", path: "/clients", icon: Users },
+  { title: "Deployments", path: "/deployments", icon: Rocket },
   { title: "Assets", path: "/assets", icon: FileBox },
-  { title: "Intake", path: "/intake", icon: Inbox },
+  { title: "Inputs", path: "/inputs", icon: FolderInput },
   { title: "Playbook", path: "/playbook", icon: BookOpen },
   { title: "Knowledge", path: "/knowledge", icon: Brain },
 ];
 
 /** Sidebar content shared between desktop aside and mobile overlay */
-function SidebarContent({ connected, onNavClick }: { connected: boolean; onNavClick?: () => void }) {
+function SidebarContent({ connected, theme, onNavClick }: { connected: boolean; theme: string; onNavClick?: () => void }) {
+  const logoSrc = theme === "dark" ? "/brand-logo-icon-dark.png" : "/brand-logo-structured.png";
+
   return (
     <>
       {/* Logo */}
       <div className="flex flex-col px-4 py-5 border-b border-border">
         {/* Collapsed: icon only (md–lg desktop) */}
         <div className="hidden md:flex lg:hidden justify-center">
-          <img src="/brand-logo-icon-dark.png" alt="Structured" className="h-8 w-8 rounded" />
+          <img src={logoSrc} alt="Structured" className="h-8 w-8 rounded" />
         </div>
         {/* Expanded: icon + wordmark (mobile overlay + lg desktop) */}
         <div className="flex md:hidden lg:flex items-center gap-2.5">
-          <img src="/brand-logo-icon-dark.png" alt="Structured" className="h-7 w-7 rounded shrink-0" />
+          <img src={logoSrc} alt="Structured" className="h-7 w-7 rounded shrink-0" />
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold text-foreground tracking-wider">STRUCTURED</span>
             <span className="text-[10px] font-mono text-muted-foreground tracking-tight">DS-OS</span>
@@ -65,13 +69,10 @@ function SidebarContent({ connected, onNavClick }: { connected: boolean; onNavCl
         </div>
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-mono text-muted-foreground shrink-0">
-            DS
+            RZ
           </div>
           <div className="block lg:block md:hidden min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">DS</p>
-            <span className="inline-block mt-1 text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/30">
-              Deployment Strategist
-            </span>
+            <p className="text-sm font-medium text-foreground truncate">Ron Zaum</p>
           </div>
         </div>
       </div>
@@ -81,6 +82,7 @@ function SidebarContent({ connected, onNavClick }: { connected: boolean; onNavCl
 
 export function AppSidebar() {
   const { connected } = useAuth();
+  const { theme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -112,14 +114,14 @@ export function AppSidebar() {
             >
               <X className="h-5 w-5" />
             </button>
-            <SidebarContent connected={connected} onNavClick={() => setMobileOpen(false)} />
+            <SidebarContent connected={connected} theme={theme} onNavClick={() => setMobileOpen(false)} />
           </aside>
         </>
       )}
 
       {/* Desktop sidebar — hidden below md */}
       <aside className="hidden md:flex fixed left-0 top-0 z-40 h-screen w-56 flex-col border-r border-border bg-sidebar lg:w-56 md:w-14">
-        <SidebarContent connected={connected} />
+        <SidebarContent connected={connected} theme={theme} />
       </aside>
     </>
   );

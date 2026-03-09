@@ -351,3 +351,40 @@ export const FALLBACK_INTAKE = {
   signals: [],
   patterns: [],
 };
+
+export const FALLBACK_INPUTS = {
+  index: [] as Array<{ date: string; client: string; file: string; type: string; people: string; keyPoints: string }>,
+  clients: [] as Array<{ slug: string; name: string; summary: string; inputCount: number }>,
+};
+
+export const FALLBACK_DEPLOYMENTS = {
+  clients: [
+    { slug: "syska_hennessy", name: "Syska Hennessy", method: "Phased rollout by discipline", phase: "Phase 2 — Cross-Discipline Expansion", adoption: 78, users: "28 engineers", contract: "$150,000 annual", monthsIn: 5, phases: [] },
+    { slug: "gpd_group", name: "GPD Group", method: "Phased rollout by discipline", phase: "Phase 1 — MEP Foundation", adoption: 57, users: "15 MEP engineers", contract: "$110,000 annual", monthsIn: 2, phases: [] },
+    { slug: "auld_white", name: "Auld & White", method: "Remote setup", phase: "Phase 1 — Contractor Drawing Review", adoption: 62, users: "8 PMs + 3 estimators", contract: "$65,000 annual", monthsIn: 3, phases: [] },
+    { slug: "four_creeks", name: "4Creeks", method: "Hybrid", phase: "Phase 1 — Onboarding", adoption: 33, users: "6 civil engineers", contract: "$75,000 annual", monthsIn: 1, phases: [] },
+    { slug: "sjb", name: "SJB", method: "Remote setup (international)", phase: "Phase 0 — Setup", adoption: null, users: "0 active", contract: "$85,000 annual", monthsIn: 0, phases: [] },
+  ],
+  features: [
+    { id: "2d-drawing-checks", name: "2D Drawing Checks", productStatus: "Live", liveCount: 4, inProgressCount: 0, totalClients: 5, clientStatuses: { syska_hennessy: "live", gpd_group: "live", auld_white: "live", four_creeks: "live", sjb: "planned" } },
+    { id: "code-compliance", name: "Code Compliance", productStatus: "Live", liveCount: 3, inProgressCount: 1, totalClients: 5, clientStatuses: { syska_hennessy: "live", gpd_group: "in-progress", auld_white: "live", four_creeks: "in-progress", sjb: "planned" } },
+    { id: "standards-enforcement", name: "Standards Enforcement", productStatus: "Live", liveCount: 2, inProgressCount: 2, totalClients: 5, clientStatuses: { syska_hennessy: "live", gpd_group: "live", auld_white: "in-progress", four_creeks: "in-progress", sjb: "planned" } },
+    { id: "doc-gen", name: "Document Generation", productStatus: "Built", liveCount: 0, inProgressCount: 0, totalClients: 5, clientStatuses: { syska_hennessy: "planned", gpd_group: "not-deployed", auld_white: "planned", four_creeks: "not-deployed", sjb: "planned" } },
+    { id: "3d-revit-qc", name: "3D Revit QC", productStatus: "Beta", liveCount: 0, inProgressCount: 1, totalClients: 5, clientStatuses: { syska_hennessy: "in-progress", gpd_group: "not-deployed", auld_white: "not-deployed", four_creeks: "not-deployed", sjb: "not-deployed" } },
+    { id: "cross-discipline", name: "Cross-Discipline Review", productStatus: "Beta", liveCount: 0, inProgressCount: 2, totalClients: 5, clientStatuses: { syska_hennessy: "in-progress", gpd_group: "in-progress", auld_white: "planned", four_creeks: "not-deployed", sjb: "not-deployed" } },
+    { id: "specs-sync", name: "Specs Sync", productStatus: "Planned", liveCount: 0, inProgressCount: 0, totalClients: 5, clientStatuses: { syska_hennessy: "planned", gpd_group: "not-deployed", auld_white: "not-deployed", four_creeks: "not-deployed", sjb: "not-deployed" } },
+  ],
+  priorityQueue: [
+    { slug: "four_creeks", name: "4Creeks", phase: "Phase 1 — Onboarding", health: "amber" as const, adoption: 33, contract: "$75,000 annual", score: 27, factors: [{ label: "Adoption 33% / target 60%", weight: 20 }, { label: "No interaction in 15d", weight: 5 }], actionItems: ["Drive adoption: 27% gap to target", "Schedule check-in — 15 days since last contact"] },
+    { slug: "auld_white", name: "Auld & White", phase: "Phase 1 — Contractor Drawing Review", health: "green" as const, adoption: 62, contract: "$65,000 annual", score: 23, factors: [{ label: "Adoption 62% / target 75%", weight: 13 }, { label: "1 active risk(s)", weight: 10 }], actionItems: ["Drive adoption: 13% gap to target"] },
+    { slug: "gpd_group", name: "GPD Group", phase: "Phase 1 — MEP Foundation", health: "green" as const, adoption: 57, contract: "$110,000 annual", score: 13, factors: [{ label: "Adoption 57% / target 70%", weight: 13 }], actionItems: ["Drive adoption: 13% gap to target"] },
+    { slug: "syska_hennessy", name: "Syska Hennessy", phase: "Phase 2 — Cross-Discipline Expansion", health: "green" as const, adoption: 78, contract: "$150,000 annual", score: 17, factors: [{ label: "Adoption 78% / target 85%", weight: 7 }, { label: "1 active risk(s)", weight: 10 }], actionItems: ["Drive adoption: 7% gap to target"] },
+    { slug: "sjb", name: "SJB", phase: "Phase 0 — Setup", health: "green" as const, adoption: null, contract: "$85,000 annual", score: 0, factors: [], actionItems: ["Continue Phase 0 — International Onboarding — on track"] },
+  ],
+  risks: [
+    { risk: "Cross-discipline false positives", likelihood: "High", impact: "Medium", mitigation: "Tuning coordination rules with QA leads", status: "Active", clientSlug: "syska_hennessy", clientName: "Syska Hennessy" },
+    { risk: "3D Revit QC not mature enough for production", likelihood: "Medium", impact: "Medium", mitigation: "Positioned as pilot, not production", status: "Active", clientSlug: "syska_hennessy", clientName: "Syska Hennessy" },
+    { risk: "PM adoption resistance", likelihood: "Medium", impact: "Medium", mitigation: "Position as complement to Bluebeam", status: "Active", clientSlug: "auld_white", clientName: "Auld & White" },
+    { risk: "Budget sensitivity — CEO watching ROI closely", likelihood: "Medium", impact: "High", mitigation: "Building RFI-prevention ROI case", status: "Active", clientSlug: "auld_white", clientName: "Auld & White" },
+  ],
+};

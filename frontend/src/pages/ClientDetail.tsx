@@ -7,13 +7,12 @@ import { ClientConstraintMapTab } from "@/components/client/ClientConstraintMapT
 import { ClientDeploymentPlanTab } from "@/components/client/ClientDeploymentPlanTab";
 import { ClientIssuesTab } from "@/components/client/ClientIssuesTab";
 import { ClientInteractionsTab } from "@/components/client/ClientInteractionsTab";
-import { ClientStakeholdersTab } from "@/components/client/ClientStakeholdersTab";
-import { ClientChampionsTab } from "@/components/client/ClientChampionsTab";
+import { ClientPeopleTab } from "@/components/client/ClientPeopleTab";
 import { useApiData } from "@/hooks/useApiData";
 import { FALLBACK_CLIENT } from "@/data/fallbacks";
 import type { ClientApiResponse } from "@/types/client";
 
-const tabs = ["Overview", "Constraint Map", "Deployment Plan", "Issues", "Interactions", "Stakeholders", "Champions"];
+const tabs = ["Overview", "Constraint Map", "Deployment Plan", "Issues", "Interactions", "People"];
 
 const stageClass: Record<string, string> = {
   "Phase 2": "badge-phase2",
@@ -110,8 +109,7 @@ export default function ClientDetail() {
       {activeTab === "Deployment Plan" && <ClientDeploymentPlanTab client={client} />}
       {activeTab === "Issues" && <ClientIssuesTab client={client} />}
       {activeTab === "Interactions" && <ClientInteractionsTab client={client} />}
-      {activeTab === "Stakeholders" && <ClientStakeholdersTab client={client} />}
-      {activeTab === "Champions" && <ClientChampionsTab client={client} />}
+      {activeTab === "People" && <ClientPeopleTab client={client} />}
     </Layout>
   );
 }

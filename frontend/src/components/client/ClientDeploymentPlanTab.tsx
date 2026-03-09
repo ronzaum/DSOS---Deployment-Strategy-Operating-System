@@ -1,5 +1,4 @@
 import { Check, Clock, Circle } from "lucide-react";
-import { PhaseTimeline } from "@/components/charts/PhaseTimeline";
 import type { ClientApiResponse, DeploymentPhase, DeploymentRisk } from "@/types/client";
 
 /** Maps API phase status strings to normalized keys */
@@ -65,9 +64,6 @@ export function ClientDeploymentPlanTab({ client }: { client: ClientApiResponse 
         <p className="text-lg font-semibold text-foreground">{methodName}</p>
         {methodRationale && <p className="text-sm text-muted-foreground mt-2">{methodRationale}</p>}
       </div>
-
-      {/* Phase Timeline Chart */}
-      {phases.length > 0 && <PhaseTimeline phases={phases} />}
 
       {/* Phase Cards */}
       {phases.length > 0 && (

@@ -63,6 +63,25 @@ export function ClientInteractionsTab({ client }: { client: ClientApiResponse })
   // Show newest first
   const sorted = [...interactions].reverse();
 
+  // Group by YYYY-MM derived from int.date (format "YYYY-MM-DD")
+  const grouped: { monthKey: string; label: string; items: ClientInteraction[] }[] = [];
+  for (const int of sorted) {
+    const monthKey = int.date?.slice(0, 7) || "unknown";
+    const last = grouped[grouped.length - 1];
+    if (last && last.monthKey === monthKey) {
+      last.items.push(int);
+    } else {
+      // Build a human-readable label, e.g. "March 2026"
+      let label = monthKey;
+      if (monthKey !== "unknown") {
+        const [year, month] = monthKey.split("-");
+        const d = new Date(Number(year), Number(month) - 1, 1);
+        label = d.toLocaleString("en-GB", { month: "long", year: "numeric" });
+      }
+      grouped.push({ monthKey, label, items: [int] });
+    }
+  }
+
   return (
     <div>
       {/* Add Interaction button */}
@@ -82,18 +101,27 @@ export function ClientInteractionsTab({ client }: { client: ClientApiResponse })
         <div className="relative pl-6">
           <div className="absolute left-2.5 top-2 bottom-2 w-px bg-border" />
           <div className="space-y-0">
-            {sorted.map((int: ClientInteraction, i: number) => (
-              <div key={i} className="relative flex gap-4 pb-6">
-                <div className="absolute left-[-14px] top-1.5 h-5 w-5 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground">
-                  {sourceIcon[int.source] || <FileText className="h-3.5 w-3.5" />}
+            {grouped.map(({ monthKey, label, items }) => (
+              <div key={monthKey}>
+                {/* Month divider — sits outside the timeline node flow */}
+                <div className="relative mb-3 mt-1 flex items-center gap-2">
+                  <div className="absolute left-[-22px] w-3 border-t border-border" />
+                  <span className="text-xs font-mono uppercase text-muted-foreground ml-1">{label}</span>
                 </div>
-                <div className="ml-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-mono text-muted-foreground">{int.date}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{int.source}</span>
+                {items.map((int: ClientInteraction, i: number) => (
+                  <div key={i} className="relative flex gap-4 pb-6">
+                    <div className="absolute left-[-14px] top-1.5 h-5 w-5 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground">
+                      {sourceIcon[int.source] || <FileText className="h-3.5 w-3.5" />}
+                    </div>
+                    <div className="ml-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-mono text-muted-foreground">{int.date}</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{int.source}</span>
+                      </div>
+                      <p className="text-sm text-foreground">{int.summary}</p>
+                    </div>
                   </div>
-                  <p className="text-sm text-foreground">{int.summary}</p>
-                </div>
+                ))}
               </div>
             ))}
           </div>

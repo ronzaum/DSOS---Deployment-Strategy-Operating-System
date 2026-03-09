@@ -1,5 +1,4 @@
 import { useState, type ReactNode, type FormEvent } from "react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -26,13 +25,24 @@ export function AccessGate({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">DS-OS</CardTitle>
-          <CardDescription>Enter access code to continue</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="min-h-screen flex items-center justify-center bg-primary dot-grid p-4">
+      <div className="flex flex-col items-center gap-8">
+        {/* DS-OS branding */}
+        <div className="flex flex-col items-center gap-3 select-none">
+          <div className="text-5xl font-bold tracking-tight text-white">
+            DS<span className="text-white/50">—</span>OS
+          </div>
+          <div className="text-sm font-medium tracking-[0.25em] uppercase text-white/60">
+            Deployment Strategy Operating System
+          </div>
+        </div>
+
+        {/* Access card */}
+        <div className="w-full max-w-sm bg-white rounded-lg shadow-2xl shadow-black/20 p-8">
+          <div className="text-center mb-6">
+            <h2 className="text-lg font-semibold text-gray-900">Enter access code</h2>
+            <p className="text-sm text-gray-500 mt-1">Deployment runs through here.</p>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
               type="password"
@@ -42,17 +52,21 @@ export function AccessGate({ children }: { children: ReactNode }) {
                 setValue(e.target.value);
                 setError(false);
               }}
+              className="bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400"
               autoFocus
             />
             {error && (
-              <p className="text-sm text-destructive">Incorrect access code.</p>
+              <p className="text-sm text-red-600">Incorrect access code.</p>
             )}
-            <Button type="submit" className="w-full">
+            <Button
+              type="submit"
+              className="w-full bg-primary text-white hover:bg-primary/90"
+            >
               Enter
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

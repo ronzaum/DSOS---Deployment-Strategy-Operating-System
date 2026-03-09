@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Private strategic context (call transcripts, CVs, positioning docs)
+private/
+
+# Build output
+frontend/dist/
+
+# API logs and generated outputs
+api/logs/
+data/outputs/
+data/edit_requests/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+
+# Misc
+*.log

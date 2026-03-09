@@ -47,7 +47,7 @@ Key architectural/implementation choices made during exploration:
 
 ## Sanity Check
 
-Before finalising, run these three checks against the draft plan. Fix any issues before writing to `PLAN.md`.
+Before finalising, run these three checks against the draft plan. Fix any issues before saving.
 
 ### 1. AI Slop
 
@@ -88,7 +88,7 @@ If the plan needs splitting:
 /dev:execute Group [X] — [Name]: [one-line summary of what this group builds]. Steps [N–M] in PLAN.md.
 ```
 
-The prompt must be self-contained — anyone pasting it into a fresh thread with access to `PLAN.md` can execute it without extra context.
+The prompt must be self-contained — anyone pasting it into a fresh thread with access to the plan file can execute it without extra context.
 
 ---
 
@@ -96,5 +96,25 @@ The prompt must be self-contained — anyone pasting it into a fresh thread with
 
 - It is still NOT time to build yet. Just write the clear plan document.
 - No extra complexity or extra scope beyond what was discussed.
-- Save the plan to `PLAN.md` in the project root.
 - Do NOT skip the sanity check. Run all three checks and fix before saving.
+
+---
+
+## Saving the Plan
+
+### 1. Determine the plan filename
+
+**If an issue was created or referenced this session:**
+- Derive `{id}` and `{slug}` from the issue filename.
+- Example: `issues/010-template-report-generator.md` → `PLAN-010-template-report-generator.md`
+
+**If no issue exists:**
+- Scan `plans/todo/` and `plans/done/` for all files matching `PLAN-{number}-*.md`.
+- Find the highest number present and use the next integer, zero-padded to 3 digits.
+- Use a short kebab-case slug derived from the feature name.
+- Example: next after `PLAN-014-*` → `PLAN-015-my-feature.md`
+
+### 2. Save the file
+
+- Create `plans/todo/` and `plans/done/` if they don't already exist.
+- Save the plan to `plans/todo/{filename}`.

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: structured-ai-dsos
+    runtime: node
+    buildCommand: cd frontend && npm install --include=dev && npm run build && cd ../api && npm install
+    startCommand: cd api && node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DSOS_JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false

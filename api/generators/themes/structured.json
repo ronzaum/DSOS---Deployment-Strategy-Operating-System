@@ -1,0 +1,80 @@
+{
+  "_meta": {
+    "name": "Structured AI",
+    "description": "Structured AI brand theme: sage green, black, white. Used for all generated assets.",
+    "version": "1.0.0"
+  },
+
+  "brand": {
+    "name": "Structured",
+    "fullName": "Structured AI",
+    "tagline": "AI Workforce for Construction Design Engineering",
+    "logoPath": "brand-logo-icon-dark.png",
+    "bannerPath": "brand-banner-green.png"
+  },
+
+  "colors": {
+    "primary": "#B8CDB8",
+    "primaryDark": "#8BAF8B",
+    "secondary": "#000000",
+    "accent": "#B8CDB8",
+    "background": "#FFFFFF",
+    "surfaceMuted": "#F8FAF8",
+    "headerBg": "#000000",
+    "headerText": "#FFFFFF",
+    "bodyText": "#1A1A1A",
+    "mutedText": "#6B7280",
+    "tableBorder": "#D1D5DB",
+    "tableHeaderBg": "#000000",
+    "tableHeaderText": "#FFFFFF",
+    "tableStripeBg": "#F3F7F3",
+    "disclaimerBg": "#FEF3C7",
+    "disclaimerText": "#92400E",
+    "coverBg": "#000000",
+    "coverText": "#FFFFFF",
+    "coverAccent": "#B8CDB8",
+    "sectionBg": "#B8CDB8",
+    "sectionText": "#000000"
+  },
+
+  "rag": {
+    "pass":     { "fill": "#DCFCE7", "text": "#166534", "label": "Pass" },
+    "fail":     { "fill": "#FEE2E2", "text": "#991B1B", "label": "Fail" },
+    "checking": { "fill": "#DBEAFE", "text": "#1E40AF", "label": "Checking" },
+    "na":       { "fill": "#F3F4F6", "text": "#6B7280", "label": "Not Evaluated" }
+  },
+
+  "fonts": {
+    "heading": "Helvetica-Bold",
+    "body": "Helvetica",
+    "mono": "Courier"
+  },
+
+  "fontSizes": {
+    "coverTitle": 28,
+    "coverSubtitle": 14,
+    "sectionTitle": 18,
+    "heading": 13,
+    "body": 10,
+    "small": 8,
+    "tableHeader": 9,
+    "tableBody": 8.5,
+    "footer": 7,
+    "disclaimer": 9
+  },
+
+  "layout": {
+    "pageWidth": 595.28,
+    "pageHeight": 841.89,
+    "margin": 50,
+    "headerHeight": 28,
+    "footerHeight": 30,
+    "contentGap": 10
+  },
+
+  "watermark": {
+    "text": "STRUCTURED AI DS-OS",
+    "fontSize": 7,
+    "color": "#D1D5DB"
+  }
+}

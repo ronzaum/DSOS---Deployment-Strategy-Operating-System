@@ -12,6 +12,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const chokidar = require('chokidar');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -20,16 +21,28 @@ const { buildPlaybookResponse } = require('./parsers/playbook');
 const { buildSystemResponse } = require('./parsers/system');
 const { buildKnowledgeResponse } = require('./parsers/knowledge');
 const { computeRevenueAtRisk, computePendingAdoption, buildPriorityQueue, computeTotalContractValue, computeFeatureAdoptionRates } = require('./parsers/commercial');
-const { loadAllAssets, buildAssetList } = require('./parsers/asset');
+
+const { addEntry, updateEntry, getEntry, listEntries, removeEntry } = require('./generators/registry');
+const { getKickoffDeckData, getProgressReportData, getFeatureWalkthroughData, getInvestorUpdateData, getWeeklyBriefData } = require('./generators/data-providers');
+const { buildKickoffDeck } = require('./generators/templates/kickoff-deck');
+const { buildProgressReport } = require('./generators/templates/progress-report');
+const { buildFeatureWalkthrough } = require('./generators/templates/feature-walkthrough');
+const { buildInvestorUpdate } = require('./generators/templates/investor-update');
+const { buildWeeklyBrief } = require('./generators/templates/weekly-brief');
+const { deriveFeedbackDirectives } = require('./generators/feedback-directives');
+const { composeAssetHtml } = require('./generators/compose');
+const { htmlToPdf } = require('./generators/pdf-puppeteer');
+const logger = require('./lib/logger');
 const { buildIntakeResponse } = require('./parsers/intake');
 const { buildInputsResponse, buildClientInputsResponse, listClientTranslations, readTranslation, parseTranslationItems, parseTranslationSources, parseBriefItem, listBriefItems, listClientAnalyses, readAnalysis, parseAnalysisItems, parseAnalysisSummary, KNOWN_CLIENTS } = require('./parsers/inputs');
 const { buildDeploymentsResponse } = require('./parsers/deployments');
 const Anthropic = require('@anthropic-ai/sdk');
 const multer = require('multer');
+const rateLimit = require('express-rate-limit');
 
 // --- Security layer ---
 const { validRoles } = require('./config/roles');
-const { authMiddleware, generateToken } = require('./middleware/auth');
+const { authMiddleware, generateToken, generatePreviewToken } = require('./middleware/auth');
 const { rbacMiddleware, filterClientFields } = require('./middleware/rbac');
 const { auditMiddleware, readAuditLog } = require('./middleware/audit');
 const { buildRedactionMap, redact } = require('./middleware/redact');
@@ -40,8 +53,14 @@ const DATA_DIR   = path.resolve(__dirname, '..', 'data');
 const INPUTS_DIR = path.join(DATA_DIR, 'inputs');
 const BRIEF_DIR  = path.join(INPUTS_DIR, 'brief');
 
+// --- Path traversal prevention helpers ---
+/** Returns true if `id` contains only alphanumeric chars, hyphens, and underscores. */
+function isSafeId(id) { return /^[a-zA-Z0-9_-]+$/.test(id); }
+/** Returns true if `name` is a safe filename (no path separators, no `..`). */
+function isSafeFilename(name) { return /^[a-zA-Z0-9_.-]+$/.test(name) && !name.includes('..'); }
+
 // --- Anthropic client (used by translation routes only) ---
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 30_000 });
 
 /**
  * Generate a structured translation document from one or more raw input files.
@@ -213,7 +232,7 @@ const cache = {
   playbook: null,            // full playbook response
   system: null,              // full system response
   knowledge: null,           // full knowledge response
-  assets: new Map(),         // slug → parsed asset
+
   intake: null,              // signals index + patterns
   inputs: null,              // client inputs index + per-client summaries
   deployments: null,         // deployment board + feature tracker data
@@ -225,14 +244,14 @@ function readFile(filePath) {
   try {
     return fs.readFileSync(filePath, 'utf-8');
   } catch (err) {
-    console.error(`Failed to read ${filePath}:`, err.message);
+    logger.error(`Failed to read ${filePath}:`, err.message);
     return null;
   }
 }
 
 // --- Parse all data ---
 function loadAllData() {
-  console.log('Loading all data from', DATA_DIR);
+  logger.info('Loading all data from', DATA_DIR);
 
   // Load clients
   const clientsDir = path.join(DATA_DIR, 'clients');
@@ -244,7 +263,7 @@ function loadAllData() {
       if (content) {
         const parsed = parseClientFile(content, file);
         cache.clients.set(parsed.slug, parsed);
-        console.log(`  Loaded client: ${parsed.name} (${parsed.slug})`);
+        logger.info(`  Loaded client: ${parsed.name} (${parsed.slug})`);
       }
     }
   }
@@ -255,11 +274,11 @@ function loadAllData() {
   const clientTypesContent = readFile(path.join(DATA_DIR, 'playbook', 'client_type_definitions.md'));
   if (playbookContent && resolutionContent && clientTypesContent) {
     cache.playbook = buildPlaybookResponse(playbookContent, resolutionContent, clientTypesContent);
-    console.log('  Loaded playbook');
+    logger.info('  Loaded playbook');
   } else {
-    if (!playbookContent)    console.warn('  [cache] Missing: data/playbook/deployment_playbook.md — cache.playbook not loaded');
-    if (!resolutionContent)  console.warn('  [cache] Missing: data/playbook/resolution_patterns.md — cache.playbook not loaded');
-    if (!clientTypesContent) console.warn('  [cache] Missing: data/playbook/client_type_definitions.md — cache.playbook not loaded');
+    if (!playbookContent)    logger.warn('  [cache] Missing: data/playbook/deployment_playbook.md — cache.playbook not loaded');
+    if (!resolutionContent)  logger.warn('  [cache] Missing: data/playbook/resolution_patterns.md — cache.playbook not loaded');
+    if (!clientTypesContent) logger.warn('  [cache] Missing: data/playbook/client_type_definitions.md — cache.playbook not loaded');
   }
 
   // Load system
@@ -267,10 +286,10 @@ function loadAllData() {
   const logContent = readFile(path.join(DATA_DIR, 'system', 'system_log.md'));
   if (registryContent && logContent) {
     cache.system = buildSystemResponse(registryContent, logContent);
-    console.log('  Loaded system');
+    logger.info('  Loaded system');
   } else {
-    if (!registryContent) console.warn('  [cache] Missing: data/system/method_registry.md — cache.system not loaded');
-    if (!logContent)      console.warn('  [cache] Missing: data/system/system_log.md — cache.system not loaded');
+    if (!registryContent) logger.warn('  [cache] Missing: data/system/method_registry.md — cache.system not loaded');
+    if (!logContent)      logger.warn('  [cache] Missing: data/system/system_log.md — cache.system not loaded');
   }
 
   // Load knowledge base (4 AEC domain files)
@@ -281,12 +300,12 @@ function loadAllData() {
   const domainContent = readFile(path.join(knowledgeDir, 'aec_domain.md'));
   if (productContent && codesContent && workflowsContent && domainContent) {
     cache.knowledge = buildKnowledgeResponse(productContent, codesContent, workflowsContent, domainContent, cache.clients, cache.playbook);
-    console.log(`  Loaded knowledge base (${cache.knowledge.sections.length} sections)`);
+    logger.info(`  Loaded knowledge base (${cache.knowledge.sections.length} sections)`);
   } else {
-    if (!productContent)   console.warn('  [cache] Missing: data/knowledge/structured_product.md — cache.knowledge not loaded');
-    if (!codesContent)     console.warn('  [cache] Missing: data/knowledge/building_codes.md — cache.knowledge not loaded');
-    if (!workflowsContent) console.warn('  [cache] Missing: data/knowledge/qaqc_workflows.md — cache.knowledge not loaded');
-    if (!domainContent)    console.warn('  [cache] Missing: data/knowledge/aec_domain.md — cache.knowledge not loaded');
+    if (!productContent)   logger.warn('  [cache] Missing: data/knowledge/structured_product.md — cache.knowledge not loaded');
+    if (!codesContent)     logger.warn('  [cache] Missing: data/knowledge/building_codes.md — cache.knowledge not loaded');
+    if (!workflowsContent) logger.warn('  [cache] Missing: data/knowledge/qaqc_workflows.md — cache.knowledge not loaded');
+    if (!domainContent)    logger.warn('  [cache] Missing: data/knowledge/aec_domain.md — cache.knowledge not loaded');
   }
 
   // Load intake signals
@@ -298,21 +317,14 @@ function loadAllData() {
   // Load deployments (depends on clients being loaded)
   reloadDeployments();
 
-  // Load assets
-  const assetsDir = path.join(DATA_DIR, 'assets');
-  if (fs.existsSync(assetsDir)) {
-    cache.assets = loadAllAssets(assetsDir);
-    console.log(`  Loaded ${cache.assets.size} assets`);
-  }
-
   cache.lastUpdated = new Date().toISOString();
-  console.log('Data loaded at', cache.lastUpdated);
+  logger.info('Data loaded at', cache.lastUpdated);
 }
 
 // --- Selective reload ---
 function reloadFile(filePath) {
   const relative = path.relative(DATA_DIR, filePath);
-  console.log(`File changed: ${relative}`);
+  logger.info(`File changed: ${relative}`);
 
   if (relative.startsWith('clients/')) {
     const content = readFile(filePath);
@@ -320,7 +332,7 @@ function reloadFile(filePath) {
       const filename = path.basename(filePath);
       const parsed = parseClientFile(content, filename);
       cache.clients.set(parsed.slug, parsed);
-      console.log(`  Reloaded client: ${parsed.name}`);
+      logger.info(`  Reloaded client: ${parsed.name}`);
       reloadDeployments();
     }
   } else if (relative.startsWith('playbook/')) {
@@ -329,29 +341,24 @@ function reloadFile(filePath) {
     const clientTypesContent = readFile(path.join(DATA_DIR, 'playbook', 'client_type_definitions.md'));
     if (playbookContent && resolutionContent && clientTypesContent) {
       cache.playbook = buildPlaybookResponse(playbookContent, resolutionContent, clientTypesContent);
-      console.log('  Reloaded playbook');
+      logger.info('  Reloaded playbook');
     } else {
-      if (!playbookContent)    console.warn('  [cache] Missing: data/playbook/deployment_playbook.md — cache.playbook not reloaded');
-      if (!resolutionContent)  console.warn('  [cache] Missing: data/playbook/resolution_patterns.md — cache.playbook not reloaded');
-      if (!clientTypesContent) console.warn('  [cache] Missing: data/playbook/client_type_definitions.md — cache.playbook not reloaded');
+      if (!playbookContent)    logger.warn('  [cache] Missing: data/playbook/deployment_playbook.md — cache.playbook not reloaded');
+      if (!resolutionContent)  logger.warn('  [cache] Missing: data/playbook/resolution_patterns.md — cache.playbook not reloaded');
+      if (!clientTypesContent) logger.warn('  [cache] Missing: data/playbook/client_type_definitions.md — cache.playbook not reloaded');
     }
   } else if (relative.startsWith('system/')) {
     const registryContent = readFile(path.join(DATA_DIR, 'system', 'method_registry.md'));
     const logContent = readFile(path.join(DATA_DIR, 'system', 'system_log.md'));
     if (registryContent && logContent) {
       cache.system = buildSystemResponse(registryContent, logContent);
-      console.log('  Reloaded system');
+      logger.info('  Reloaded system');
     } else {
-      if (!registryContent) console.warn('  [cache] Missing: data/system/method_registry.md — cache.system not reloaded');
-      if (!logContent)      console.warn('  [cache] Missing: data/system/system_log.md — cache.system not reloaded');
+      if (!registryContent) logger.warn('  [cache] Missing: data/system/method_registry.md — cache.system not reloaded');
+      if (!logContent)      logger.warn('  [cache] Missing: data/system/system_log.md — cache.system not reloaded');
     }
   } else if (relative.startsWith('knowledge/')) {
     reloadKnowledge();
-  } else if (relative.startsWith('assets/')) {
-    // Reload all assets (simple approach — asset files are small)
-    const assetsDir = path.join(DATA_DIR, 'assets');
-    cache.assets = loadAllAssets(assetsDir);
-    console.log(`  Reloaded ${cache.assets.size} assets`);
   } else if (relative.startsWith('signals/')) {
     reloadIntake();
   } else if (relative.startsWith('inputs/')) {
@@ -366,10 +373,10 @@ function reloadIntake() {
   const patternsContent = readFile(path.join(DATA_DIR, 'signals', 'patterns.md'));
   if (indexContent && patternsContent) {
     cache.intake = buildIntakeResponse(indexContent, patternsContent);
-    console.log(`  Loaded intake (${cache.intake.signals.length} signals, ${cache.intake.patterns.length} push entries)`);
+    logger.info(`  Loaded intake (${cache.intake.signals.length} signals, ${cache.intake.patterns.length} push entries)`);
   } else {
-    if (!indexContent)    console.warn('  [cache] Missing: data/signals/index.md — cache.intake not loaded');
-    if (!patternsContent) console.warn('  [cache] Missing: data/signals/patterns.md — cache.intake not loaded');
+    if (!indexContent)    logger.warn('  [cache] Missing: data/signals/index.md — cache.intake not loaded');
+    if (!patternsContent) logger.warn('  [cache] Missing: data/signals/patterns.md — cache.intake not loaded');
   }
 }
 
@@ -377,9 +384,9 @@ function reloadInputs() {
   if (fs.existsSync(INPUTS_DIR)) {
     cache.inputs = buildInputsResponse(INPUTS_DIR);
     const total = cache.inputs.index.length;
-    console.log(`  Loaded inputs (${total} total, ${cache.inputs.clients.length} clients)`);
+    logger.info(`  Loaded inputs (${total} total, ${cache.inputs.clients.length} clients)`);
   } else {
-    console.warn('  [cache] Missing: data/inputs/ — cache.inputs not loaded');
+    logger.warn('  [cache] Missing: data/inputs/ — cache.inputs not loaded');
   }
 }
 
@@ -391,12 +398,12 @@ function reloadKnowledge() {
   const domainContent = readFile(path.join(knowledgeDir, 'aec_domain.md'));
   if (productContent && codesContent && workflowsContent && domainContent) {
     cache.knowledge = buildKnowledgeResponse(productContent, codesContent, workflowsContent, domainContent, cache.clients, cache.playbook);
-    console.log(`  Reloaded knowledge base (${cache.knowledge.sections.length} sections)`);
+    logger.info(`  Reloaded knowledge base (${cache.knowledge.sections.length} sections)`);
   } else {
-    if (!productContent)   console.warn('  [cache] Missing: data/knowledge/structured_product.md — cache.knowledge not reloaded');
-    if (!codesContent)     console.warn('  [cache] Missing: data/knowledge/building_codes.md — cache.knowledge not reloaded');
-    if (!workflowsContent) console.warn('  [cache] Missing: data/knowledge/qaqc_workflows.md — cache.knowledge not reloaded');
-    if (!domainContent)    console.warn('  [cache] Missing: data/knowledge/aec_domain.md — cache.knowledge not reloaded');
+    if (!productContent)   logger.warn('  [cache] Missing: data/knowledge/structured_product.md — cache.knowledge not reloaded');
+    if (!codesContent)     logger.warn('  [cache] Missing: data/knowledge/building_codes.md — cache.knowledge not reloaded');
+    if (!workflowsContent) logger.warn('  [cache] Missing: data/knowledge/qaqc_workflows.md — cache.knowledge not reloaded');
+    if (!domainContent)    logger.warn('  [cache] Missing: data/knowledge/aec_domain.md — cache.knowledge not reloaded');
   }
 }
 
@@ -404,18 +411,41 @@ function reloadDeployments() {
   const productContent = readFile(path.join(DATA_DIR, 'knowledge', 'structured_product.md'));
   if (cache.clients.size > 0) {
     cache.deployments = buildDeploymentsResponse(cache.clients, productContent || '');
-    console.log(`  Loaded deployments (${cache.deployments.priorityQueue.length} clients, ${cache.deployments.risks.length} risks)`);
+    logger.info(`  Loaded deployments (${cache.deployments.priorityQueue.length} clients, ${cache.deployments.risks.length} risks)`);
   }
 }
 
 // --- Middleware ---
-app.use(cors({ origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : true }));
+// CORS: in production, deny all unless ALLOWED_ORIGINS is explicitly set.
+// In development, allow common local dev ports.
+const corsOrigin = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : process.env.NODE_ENV === 'production'
+    ? false
+    : ['http://localhost:8080', 'http://localhost:5173'];
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json());
 
 // Security middleware stack: audit first (captures everything), then auth, then RBAC.
 app.use(auditMiddleware);
 app.use(authMiddleware);
 app.use(rbacMiddleware);
+
+// --- Rate limiting ---
+// General limiter: 100 requests per minute per IP on all /api/* routes.
+const generalLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 100,
+  message: { error: 'Too many requests — try again in a minute' },
+});
+app.use('/api', generalLimiter);
+
+// Stricter limiter for AI-powered endpoints (Claude calls are expensive).
+const aiLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 5,
+  message: { error: 'Too many requests — try again in a minute' },
+});
 
 // --- Routes ---
 
@@ -425,7 +455,7 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     lastUpdated: cache.lastUpdated,
     clients: cache.clients.size,
-    assets: cache.assets.size,
+    assets: listEntries().length,
     cache: {
       intake:    !!cache.intake,
       playbook:  !!cache.playbook,
@@ -493,7 +523,7 @@ app.get('/api/overview', (req, res) => {
   const featureAdoptionRates = computeFeatureAdoptionRates(clients);
 
   // Signal feed
-  const signals = buildSignalFeed(clients, cache.system?.systemLog || []);
+  const signals = buildSignalFeed(clients, cache.system?.systemLog || [], cache.intake, cache.inputs);
 
   res.json({
     stats: {
@@ -574,6 +604,7 @@ app.get('/api/knowledge', (req, res) => {
 
 // Knowledge base — single section by slug
 app.get('/api/knowledge/:section', (req, res) => {
+  if (!isSafeId(req.params.section)) return res.status(400).json({ error: 'Invalid section ID' });
   if (!cache.knowledge) {
     return res.status(503).json({ error: 'Knowledge base not loaded' });
   }
@@ -587,91 +618,392 @@ app.get('/api/knowledge/:section', (req, res) => {
   res.json(section);
 });
 
-// --- Asset Routes ---
+// --- Asset Routes (v2 — registry-backed, generate/regenerate/approve workflow) ---
 
-// List all assets
+const ASSET_TYPES = ['kickoff-deck', 'progress-report', 'feature-walkthrough', 'investor-update', 'weekly-brief'];
+const GENERATED_ASSETS_DIR = path.resolve(__dirname, '..', 'generated', 'assets');
+
+/**
+ * Run the full generate pipeline for a given asset type.
+ * Returns { config, htmlString, format } for the caller to write to disk.
+ */
+function generateAssetContent(type, params, cache) {
+  const { clientSlug, featureId, timeWindow, style, notes, format, colorMode, density, feedbackDirectives } = params;
+
+  // Visual options forwarded to every template builder
+  const opts = {};
+  if (colorMode) opts.colorMode = colorMode;
+  if (density) opts.density = density;
+  if (feedbackDirectives) opts.feedbackDirectives = feedbackDirectives;
+
+  let data, config;
+  switch (type) {
+    case 'kickoff-deck':
+      if (!clientSlug) throw new Error('clientSlug required for kickoff-deck');
+      data = getKickoffDeckData(clientSlug, cache);
+      config = buildKickoffDeck(data, notes, opts);
+      break;
+    case 'progress-report':
+      if (!clientSlug) throw new Error('clientSlug required for progress-report');
+      data = getProgressReportData(clientSlug, timeWindow || 'last-2-weeks', cache);
+      config = buildProgressReport(data, null, notes, opts);
+      break;
+    case 'feature-walkthrough':
+      if (!featureId) throw new Error('featureId required for feature-walkthrough');
+      data = getFeatureWalkthroughData(featureId, clientSlug || null, cache);
+      config = buildFeatureWalkthrough(data, notes, opts);
+      break;
+    case 'investor-update':
+      data = getInvestorUpdateData(timeWindow || 'last-month', cache);
+      config = buildInvestorUpdate(data, notes, opts);
+      break;
+    case 'weekly-brief':
+      data = getWeeklyBriefData(style || 'A', cache);
+      config = buildWeeklyBrief(data, style || 'A', opts);
+      break;
+    default:
+      throw new Error(`Unknown asset type: ${type}`);
+  }
+
+  // Guard: data providers return null when client/feature doesn't exist,
+  // which causes template builders to return null config. Catch it here
+  // before composeAssetHtml() blows up and crashes other assets.
+  if (!config) {
+    throw new Error(`No data available for ${type} (client or feature may not exist)`);
+  }
+
+  // User-specified format overrides the template default
+  if (format) config.format = format;
+
+  const htmlString = composeAssetHtml(config);
+  return { config, htmlString, format: config.format || 'portrait' };
+}
+
+// List all assets (newest first)
 app.get('/api/assets', (req, res) => {
-  const list = buildAssetList(cache.assets);
-  res.json(list);
+  const { type, clientSlug, status } = req.query;
+  const entries = listEntries({ type, clientSlug, status });
+  res.json(entries);
 });
 
 // Single asset detail
-app.get('/api/assets/:slug', (req, res) => {
-  const asset = cache.assets.get(req.params.slug);
-  if (!asset) {
-    return res.status(404).json({
-      error: `Asset '${req.params.slug}' not found`,
-      available: [...cache.assets.keys()],
-    });
-  }
-  res.json(asset);
+app.get('/api/assets/:id', (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+  const entry = getEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Asset not found' });
+  res.json(entry);
 });
 
-// Generate PDF or HTML for a specific asset + output type
-app.post('/api/assets/:slug/generate', async (req, res) => {
-  const asset = cache.assets.get(req.params.slug);
-  if (!asset) {
-    return res.status(404).json({ error: `Asset '${req.params.slug}' not found` });
+// Get a scoped, short-lived preview token for a specific asset (used by iframe src)
+app.get('/api/assets/:id/preview-token', (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+  const entry = getEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Asset not found' });
+  const token = generatePreviewToken(req.params.id);
+  res.json({ token });
+});
+
+// Serve generated HTML (for iframe preview)
+app.get('/api/assets/:id/html', (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+
+  // If token comes from ?token= query param, verify it's a scoped preview token for this asset
+  if (req.query.token && req.user) {
+    if (req.user.scope !== 'preview' || req.user.assetId !== req.params.id) {
+      return res.status(403).json({ error: 'Preview token does not match this asset' });
+    }
   }
 
-  const { outputType, format } = req.body;
-  if (!outputType || !['sales', 'internal', 'deployment'].includes(outputType)) {
-    return res.status(400).json({ error: 'outputType must be: sales, internal, or deployment' });
-  }
-  if (!format || !['pdf', 'html'].includes(format)) {
-    return res.status(400).json({ error: 'format must be: pdf or html' });
+  const entry = getEntry(req.params.id);
+  if (!entry || !entry.htmlPath) return res.status(404).json({ error: 'HTML not found' });
+  const absPath = path.resolve(__dirname, '..', entry.htmlPath);
+  // Path traversal guard: ensure resolved path stays within generated/assets/
+  const safeBase = path.resolve(__dirname, '..', 'generated', 'assets');
+  if (!absPath.startsWith(safeBase)) return res.status(403).json({ error: 'Access denied' });
+  if (!fs.existsSync(absPath)) return res.status(404).json({ error: 'HTML file missing' });
+
+  // Prevent browser from caching asset HTML — regeneration overwrites the file
+  // on disk and the iframe must always fetch the latest version.
+  res.set('Cache-Control', 'no-store');
+
+  // Read HTML and inject a cross-origin page-nav bridge script.
+  // The iframe is cross-origin (API port != frontend port), so the parent
+  // cannot access contentDocument. Instead the HTML posts its page count
+  // and listens for goToPage commands from the parent.
+  let html = fs.readFileSync(absPath, 'utf-8');
+  const bridgeScript = `
+<script>
+(function() {
+  var pages = document.querySelectorAll('.page');
+  var count = pages.length;
+  var frames = []; // .page-frame wrappers (paged mode only)
+
+  // Tell parent how many pages we have (use '*' — cross-origin between API and frontend dev ports)
+  window.parent.postMessage({ type: 'dsos-page-count', count: count }, '*');
+
+  // Scale-to-fit: shrink content so the full page fits inside the iframe viewport.
+  // Measures the active page's natural dimensions against the viewport and applies
+  // transform: scale() with center origin so the page is centered in the frame.
+  function applyScale() {
+    if (count > 0) {
+      // Find the currently active page and scale only that one
+      var active = document.querySelector('.page.active-page');
+      if (!active) return;
+      // Temporarily remove transform to measure natural size
+      active.style.transform = 'none';
+      var natural = active.scrollWidth;
+      var naturalH = active.scrollHeight;
+      if (natural > 0 && naturalH > 0) {
+        var ratio = Math.min(window.innerWidth / natural, window.innerHeight / naturalH, 1);
+        active.style.transformOrigin = 'center center';
+        active.style.transform = 'scale(' + ratio + ')';
+      }
+    } else {
+      // Non-paged: scale body content to fit, centered
+      var wrapper = document.querySelector('.dsos-body-frame');
+      var inner = wrapper ? wrapper.firstElementChild : null;
+      if (inner) {
+        inner.style.transform = 'none';
+        var bw = inner.scrollWidth;
+        var bh = inner.scrollHeight;
+        if (bw > 0 && bh > 0) {
+          var ratio = Math.min(window.innerWidth / bw, window.innerHeight / bh, 1);
+          inner.style.transformOrigin = 'center center';
+          inner.style.transform = 'scale(' + ratio + ')';
+        }
+      }
+    }
   }
 
-  const outputContent = asset.outputTypes[outputType];
-  if (!outputContent) {
-    return res.status(400).json({ error: `Asset has no ${outputType} content defined` });
+  if (count > 0) {
+    // Wrap each .page in a flex-centered .page-frame container.
+    // The frame fills the viewport and centers the scaled page within it.
+    for (var i = 0; i < pages.length; i++) {
+      var frame = document.createElement('div');
+      frame.className = 'page-frame';
+      pages[i].parentNode.insertBefore(frame, pages[i]);
+      frame.appendChild(pages[i]);
+      frames.push(frame);
+    }
+    // Inject styles: hide all frames, show active frame as flex container
+    var s = document.createElement('style');
+    s.textContent = 'body{overflow:hidden!important;margin:0!important}' +
+      '.page-frame{display:none;justify-content:center;align-items:center;width:100vw;height:100vh;overflow:hidden}' +
+      '.page-frame.active-frame{display:flex!important}' +
+      '.page{display:block!important;flex-shrink:0}';
+    document.head.appendChild(s);
+    // Activate the first frame
+    frames[0].classList.add('active-frame');
+    pages[0].classList.add('active-page');
+  } else {
+    // Non-paged: wrap all body children in a centered frame
+    var bodyFrame = document.createElement('div');
+    bodyFrame.className = 'dsos-body-frame';
+    bodyFrame.style.cssText = 'display:flex;justify-content:center;align-items:center;width:100vw;height:100vh;overflow:hidden';
+    var inner = document.createElement('div');
+    while (document.body.firstChild) { inner.appendChild(document.body.firstChild); }
+    bodyFrame.appendChild(inner);
+    document.body.appendChild(bodyFrame);
+    var s = document.createElement('style');
+    s.textContent = 'html,body{overflow:hidden!important;margin:0!important;height:100vh!important;width:100vw!important}';
+    document.head.appendChild(s);
+  }
+
+  // Apply initial scale after styles settle, then recalculate on resize
+  setTimeout(applyScale, 50);
+  window.addEventListener('resize', applyScale);
+
+  // Listen for page-change commands from parent (cross-origin between API and frontend dev ports)
+  window.addEventListener('message', function(e) {
+    if (!e.data || e.data.type !== 'dsos-go-to-page') return;
+    var idx = e.data.index;
+    if (idx < 0 || idx >= pages.length) return;
+    // Toggle active frame and page
+    frames.forEach(function(f) { f.classList.remove('active-frame'); });
+    pages.forEach(function(p) { p.classList.remove('active-page'); });
+    frames[idx].classList.add('active-frame');
+    pages[idx].classList.add('active-page');
+    document.documentElement.scrollTop = 0;
+    // Recalculate scale for the newly visible page
+    setTimeout(applyScale, 20);
+  });
+})();
+</script>`;
+
+  // Inject before </body> if present, otherwise append
+  if (html.includes('</body>')) {
+    html = html.replace('</body>', bridgeScript + '</body>');
+  } else {
+    html += bridgeScript;
+  }
+
+  res.type('html').send(html);
+});
+
+// Serve generated PDF (for download)
+app.get('/api/assets/:id/pdf', (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+
+  // If token comes from ?token= query param, verify it's a scoped preview token for this asset
+  if (req.query.token && req.user) {
+    if (req.user.scope !== 'preview' || req.user.assetId !== req.params.id) {
+      return res.status(403).json({ error: 'Preview token does not match this asset' });
+    }
+  }
+
+  const entry = getEntry(req.params.id);
+  if (!entry || !entry.pdfPath) return res.status(404).json({ error: 'PDF not found' });
+  const absPath = path.resolve(__dirname, '..', entry.pdfPath);
+  // Path traversal guard: ensure resolved path stays within generated/assets/
+  const safeBase = path.resolve(__dirname, '..', 'generated', 'assets');
+  if (!absPath.startsWith(safeBase)) return res.status(403).json({ error: 'Access denied' });
+  if (!fs.existsSync(absPath)) return res.status(404).json({ error: 'PDF file missing' });
+  res.download(absPath);
+});
+
+// Generate a new asset draft
+app.post('/api/assets/generate', aiLimiter, async (req, res) => {
+  const { type, clientSlug, featureId, timeWindow, style, notes, format: userFormat, colorMode, density } = req.body;
+  if (!type || !ASSET_TYPES.includes(type)) {
+    return res.status(400).json({ error: `type must be one of: ${ASSET_TYPES.join(', ')}` });
   }
 
   try {
-    // Load theme
-    const themePath = path.resolve(__dirname, 'generators', 'themes', 'structured.json');
-    const theme = JSON.parse(fs.readFileSync(themePath, 'utf-8'));
+    const { htmlString, format } = generateAssetContent(type, { clientSlug, featureId, timeWindow, style, notes, format: userFormat, colorMode, density }, cache);
 
-    const outputDir = path.resolve(__dirname, '..', 'generated', 'assets');
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const filename = `${asset.slug}_${outputType}_${timestamp}`;
+    // Pre-generate ID so htmlPath can be included in the initial addEntry() call,
+    // eliminating the window where the registry entry exists without an htmlPath
+    fs.mkdirSync(GENERATED_ASSETS_DIR, { recursive: true });
+    const id = crypto.randomUUID();
+    const htmlPath = `generated/assets/${id}.html`;
+    fs.writeFileSync(path.resolve(__dirname, '..', htmlPath), htmlString, 'utf-8');
+    const entry = addEntry({ id, type, clientSlug, featureId, timeWindow, style, format, colorMode, density, status: 'draft', notes, htmlPath });
 
-    if (format === 'pdf') {
-      const { generateAssetPdf } = require('./generators/pdf');
-      const outputPath = path.join(outputDir, `${filename}.pdf`);
-      await generateAssetPdf(asset, outputType, theme, outputPath);
-      res.json({ success: true, file: `/generated/assets/${filename}.pdf`, format: 'pdf' });
-    } else {
-      const { generateAssetHtml } = require('./generators/html');
-      const outputPath = path.join(outputDir, `${filename}.html`);
-      await generateAssetHtml(asset, outputType, theme, outputPath);
-      res.json({ success: true, file: `/generated/assets/${filename}.html`, format: 'html' });
-    }
+    res.json({ id: entry.id, htmlUrl: `/api/assets/${entry.id}/html` });
   } catch (err) {
-    console.error('Asset generation failed:', err);
-    res.status(500).json({ error: 'Generation failed', details: err.message });
+    logger.error('Asset generation failed:', err);
+    res.status(500).json({ error: 'Generation failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
-// List generated outputs for an asset
-app.get('/api/assets/:slug/outputs', (req, res) => {
-  const outputDir = path.resolve(__dirname, '..', 'generated', 'assets');
-  if (!fs.existsSync(outputDir)) {
-    return res.json({ outputs: [] });
+// Regenerate an existing draft with feedback
+app.post('/api/assets/:id/regenerate', async (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+  const entry = getEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Asset not found' });
+
+  const { feedback } = req.body;
+  if (!feedback) return res.status(400).json({ error: 'feedback is required' });
+
+  try {
+    // Append feedback to history
+    const feedbackHistory = [...(entry.feedback || []), { text: feedback, at: new Date().toISOString() }];
+    const combinedNotes = [entry.notes, ...feedbackHistory.map(f => f.text)].filter(Boolean).join('\n\n');
+    const feedbackDirectives = deriveFeedbackDirectives(entry.notes, feedbackHistory);
+
+    const { htmlString } = generateAssetContent(entry.type, {
+      clientSlug: entry.clientSlug,
+      featureId: entry.featureId,
+      timeWindow: entry.timeWindow,
+      style: entry.style,
+      notes: combinedNotes,
+      format: entry.format,
+      colorMode: entry.colorMode,
+      density: entry.density,
+      feedbackDirectives,
+    }, cache);
+
+    // Back up existing HTML before overwrite so a failed generation doesn't destroy it
+    const htmlPath = entry.htmlPath || `generated/assets/${entry.id}.html`;
+    const htmlAbsPath = path.resolve(__dirname, '..', htmlPath);
+    const safeBase = path.resolve(__dirname, '..', 'generated', 'assets');
+    if (!htmlAbsPath.startsWith(safeBase)) return res.status(403).json({ error: 'Access denied' });
+    if (fs.existsSync(htmlAbsPath)) {
+      fs.copyFileSync(htmlAbsPath, htmlAbsPath.replace(/\.html$/, '.bak.html'));
+    }
+
+    // Write new HTML first, then update registry — if generation threw above,
+    // neither the file nor the registry entry is touched
+    fs.writeFileSync(htmlAbsPath, htmlString, 'utf-8');
+    updateEntry(entry.id, { htmlPath, feedback: feedbackHistory });
+
+    res.json({ id: entry.id, htmlUrl: `/api/assets/${entry.id}/html`, updatedAt: Date.now() });
+  } catch (err) {
+    logger.error('Asset regeneration failed:', err);
+    res.status(500).json({ error: 'Regeneration failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
+  }
+});
+
+// Approve a draft — generate PDF and mark as final
+app.post('/api/assets/:id/approve', async (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+  const entry = getEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Asset not found' });
+  if (!entry.htmlPath) return res.status(400).json({ error: 'No HTML draft to approve' });
+
+  try {
+    const safeBase = path.resolve(__dirname, '..', 'generated', 'assets');
+    const htmlAbsPath = path.resolve(__dirname, '..', entry.htmlPath);
+    if (!htmlAbsPath.startsWith(safeBase)) return res.status(403).json({ error: 'Access denied' });
+    const htmlString = fs.readFileSync(htmlAbsPath, 'utf-8');
+    const pdfPath = `generated/assets/${entry.id}.pdf`;
+    const pdfAbsPath = path.resolve(__dirname, '..', pdfPath);
+
+    await htmlToPdf(htmlString, pdfAbsPath, entry.format || 'portrait');
+    updateEntry(entry.id, { status: 'final', pdfPath });
+
+    res.json({ id: entry.id, pdfUrl: `/api/assets/${entry.id}/pdf` });
+  } catch (err) {
+    logger.error('Asset approval failed:', err);
+    res.status(500).json({ error: 'PDF generation failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
+  }
+});
+
+// Delete an asset (discard draft or remove final)
+app.delete('/api/assets/:id', (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid asset ID' });
+  const entry = getEntry(req.params.id);
+  if (!entry) return res.status(404).json({ error: 'Asset not found' });
+
+  // Delete files from disk — validate paths stay within generated/assets/
+  const safeBase = path.resolve(__dirname, '..', 'generated', 'assets');
+  if (entry.htmlPath) {
+    const htmlAbs = path.resolve(__dirname, '..', entry.htmlPath);
+    if (htmlAbs.startsWith(safeBase) && fs.existsSync(htmlAbs)) fs.unlinkSync(htmlAbs);
+  }
+  if (entry.pdfPath) {
+    const pdfAbs = path.resolve(__dirname, '..', entry.pdfPath);
+    if (pdfAbs.startsWith(safeBase) && fs.existsSync(pdfAbs)) fs.unlinkSync(pdfAbs);
   }
 
-  const slug = req.params.slug;
-  const files = fs.readdirSync(outputDir)
-    .filter(f => f.startsWith(slug))
-    .map(f => ({
-      filename: f,
-      url: `/generated/assets/${f}`,
-      format: f.endsWith('.pdf') ? 'pdf' : 'html',
-      created: fs.statSync(path.join(outputDir, f)).mtime.toISOString(),
-    }))
-    .sort((a, b) => b.created.localeCompare(a.created));
+  removeEntry(entry.id);
+  res.json({ success: true, id: entry.id });
+});
 
-  res.json({ outputs: files });
+// Weekly Deployment Brief shortcut — generate + approve in one step (straight to PDF)
+app.post('/api/assets/generate-brief', async (req, res) => {
+  const { style } = req.body;
+  const briefStyle = style || 'A';
+
+  try {
+    // Generate HTML
+    const { htmlString, format } = generateAssetContent('weekly-brief', { style: briefStyle }, cache);
+
+    const entry = addEntry({ type: 'weekly-brief', style: briefStyle, format, status: 'draft' });
+    const htmlPath = `generated/assets/${entry.id}.html`;
+    const pdfPath = `generated/assets/${entry.id}.pdf`;
+    fs.mkdirSync(GENERATED_ASSETS_DIR, { recursive: true });
+    fs.writeFileSync(path.resolve(__dirname, '..', htmlPath), htmlString, 'utf-8');
+
+    // Immediately convert to PDF and mark as final
+    await htmlToPdf(htmlString, path.resolve(__dirname, '..', pdfPath), format);
+    updateEntry(entry.id, { htmlPath, pdfPath, status: 'final' });
+
+    res.json({ id: entry.id, pdfUrl: `/api/assets/${entry.id}/pdf` });
+  } catch (err) {
+    logger.error('Weekly brief generation failed:', err);
+    res.status(500).json({ error: 'Brief generation failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
+  }
 });
 
 // --- Ingestion Endpoints ---
@@ -681,10 +1013,14 @@ app.get('/api/assets/:slug/outputs', (req, res) => {
  * Appends a new interaction entry to a client's markdown file.
  * Body: { slug, date, source, summary }
  */
-app.post('/api/ingest/interaction', (req, res) => {
+app.post('/api/ingest/interaction', async (req, res) => {
   const { slug, date, source, summary } = req.body;
   if (!slug || !date || !source || !summary) {
     return res.status(400).json({ error: 'Missing required fields: slug, date, source, summary' });
+  }
+  if (!isSafeId(slug)) return res.status(400).json({ error: 'Invalid client slug' });
+  if (!KNOWN_CLIENTS[slug]) {
+    return res.status(400).json({ error: `Unknown client slug '${slug}'` });
   }
 
   const filePath = path.join(DATA_DIR, 'clients', `${slug}.md`);
@@ -713,7 +1049,7 @@ app.post('/api/ingest/interaction', (req, res) => {
   const insertPos = sectionIdx + sectionHeader.length + tableMatch.index + tableMatch[0].length;
   const updated = content.slice(0, insertPos) + newRow + content.slice(insertPos);
 
-  fs.writeFileSync(filePath, updated, 'utf-8');
+  await fs.promises.writeFile(filePath, updated, 'utf-8');
   res.json({ success: true, message: `Interaction added to ${slug}` });
 });
 
@@ -722,10 +1058,14 @@ app.post('/api/ingest/interaction', (req, res) => {
  * Appends a new issue to a client's issue log section.
  * Body: { slug, title, severity, category, description }
  */
-app.post('/api/ingest/issue', (req, res) => {
+app.post('/api/ingest/issue', async (req, res) => {
   const { slug, title, severity, category, description } = req.body;
   if (!slug || !title || !severity) {
     return res.status(400).json({ error: 'Missing required fields: slug, title, severity' });
+  }
+  if (!isSafeId(slug)) return res.status(400).json({ error: 'Invalid client slug' });
+  if (!KNOWN_CLIENTS[slug]) {
+    return res.status(400).json({ error: `Unknown client slug '${slug}'` });
   }
 
   const filePath = path.join(DATA_DIR, 'clients', `${slug}.md`);
@@ -771,9 +1111,145 @@ app.post('/api/ingest/issue', (req, res) => {
     : content.length;
 
   const updated = content.slice(0, insertPos) + '\n' + issueBlock + content.slice(insertPos);
-  fs.writeFileSync(filePath, updated, 'utf-8');
+  await fs.promises.writeFile(filePath, updated, 'utf-8');
 
   res.json({ success: true, message: `Issue ${newId} added to ${slug}`, issueId: newId });
+});
+
+/**
+ * PATCH /api/ingest/issue
+ * Updates an existing issue's status in a client's issue log.
+ * When status is "Resolved" and a resolution is provided, auto-appends
+ * a candidate pattern to data/playbook/resolution_patterns.md.
+ * Body: { slug, issueId, status, resolution? }
+ */
+app.patch('/api/ingest/issue', async (req, res) => {
+  const { slug, issueId, status, resolution } = req.body;
+  if (!slug || !issueId || !status) {
+    return res.status(400).json({ error: 'Missing required fields: slug, issueId, status' });
+  }
+  if (!isSafeId(slug)) return res.status(400).json({ error: 'Invalid client slug' });
+  if (!KNOWN_CLIENTS[slug]) {
+    return res.status(400).json({ error: `Unknown client slug '${slug}'` });
+  }
+
+  const filePath = path.join(DATA_DIR, 'clients', `${slug}.md`);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: `Client file not found: ${slug}` });
+  }
+
+  const content = fs.readFileSync(filePath, 'utf-8');
+
+  // Find the issue block by its ID (e.g. "### ISSUE-003: ...")
+  const issueHeaderRegex = new RegExp(`^### ${issueId}:\\s*(.+)$`, 'm');
+  const headerMatch = content.match(issueHeaderRegex);
+  if (!headerMatch) {
+    return res.status(404).json({ error: `Issue ${issueId} not found in ${slug}` });
+  }
+  const issueTitle = headerMatch[1].trim();
+
+  // Update the Status field within this issue block
+  const issueStart = headerMatch.index;
+  const afterIssue = content.slice(issueStart + headerMatch[0].length);
+  const nextIssueMatch = afterIssue.match(/\n### /);
+  const nextSectionMatch = afterIssue.match(/\n## /);
+  const blockEnd = Math.min(
+    nextIssueMatch ? issueStart + headerMatch[0].length + nextIssueMatch.index : Infinity,
+    nextSectionMatch ? issueStart + headerMatch[0].length + nextSectionMatch.index : Infinity,
+    content.length
+  );
+
+  let issueBlock = content.slice(issueStart, blockEnd);
+
+  // Replace status line
+  const statusRegex = /- \*\*Status:\*\* .+/;
+  if (!statusRegex.test(issueBlock)) {
+    return res.status(400).json({ error: `No Status field found in ${issueId}` });
+  }
+  issueBlock = issueBlock.replace(statusRegex, `- **Status:** ${status}`);
+
+  // If resolving with a resolution, add/update the Resolution field
+  if (status.toLowerCase() === 'resolved' && resolution) {
+    const resolutionRegex = /- \*\*Resolution:\*\* .+/;
+    if (resolutionRegex.test(issueBlock)) {
+      issueBlock = issueBlock.replace(resolutionRegex, `- **Resolution:** ${resolution}`);
+    } else {
+      // Append resolution after the last bullet in the block
+      const lastBulletIdx = issueBlock.lastIndexOf('\n- **');
+      if (lastBulletIdx !== -1) {
+        const lineEnd = issueBlock.indexOf('\n', lastBulletIdx + 1);
+        const insertAt = lineEnd !== -1 ? lineEnd : issueBlock.length;
+        issueBlock = issueBlock.slice(0, insertAt) + `\n- **Resolution:** ${resolution}` + issueBlock.slice(insertAt);
+      }
+    }
+  }
+
+  // Reassemble client file
+  const updated = content.slice(0, issueStart) + issueBlock + content.slice(blockEnd);
+  await fs.promises.writeFile(filePath, updated, 'utf-8');
+
+  // Auto-compound: append candidate pattern to resolution_patterns.md
+  let compounded = false;
+  if (status.toLowerCase() === 'resolved' && resolution) {
+    // Extract category and description from the issue block
+    const catMatch = issueBlock.match(/- \*\*Category:\*\* (.+)/);
+    const descMatch = issueBlock.match(/- \*\*Description:\*\* (.+)/);
+    const category = catMatch ? catMatch[1].trim() : 'General';
+    const description = descMatch ? descMatch[1].trim() : issueTitle;
+    const clientName = KNOWN_CLIENTS[slug];
+    const today = new Date().toISOString().split('T')[0];
+
+    // Map issue category to resolution_patterns.md section header
+    const sectionMap = {
+      'adoption':    'Adoption Blockers',
+      'integration': 'Integration Failures',
+      'commercial':  'Commercial Risks',
+      'feature':     'Feature Gaps',
+    };
+    const catLower = category.toLowerCase();
+    const section = Object.entries(sectionMap).find(([key]) => catLower.includes(key))?.[1]
+      || 'Feature Gaps'; // default fallback
+
+    const patternBlock = [
+      '',
+      `### ${issueTitle}`,
+      `- **Type:** Do`,
+      `- **Source:** ${clientName} ${issueId} | ${today}`,
+      `- **Category:** ${category}`,
+      `- **Root cause:** ${description}`,
+      `- **Resolution that works:** ${resolution}`,
+      `- **Conditions:** See source issue for context`,
+      `- **Confidence:** Low (single instance, auto-generated)`,
+      '',
+    ].join('\n');
+
+    const patternsPath = path.join(DATA_DIR, 'playbook', 'resolution_patterns.md');
+    const patternsContent = fs.readFileSync(patternsPath, 'utf-8');
+
+    // Find the target section and append the pattern at its end
+    const sectionHeader = `## ${section}`;
+    const sectionIdx = patternsContent.indexOf(sectionHeader);
+    if (sectionIdx !== -1) {
+      // Find the next ## section after this one, or end of file
+      const afterSection = patternsContent.slice(sectionIdx + sectionHeader.length);
+      const nextSection = afterSection.match(/\n---\n\n## /);
+      const appendPos = nextSection
+        ? sectionIdx + sectionHeader.length + nextSection.index
+        : patternsContent.length;
+
+      const updatedPatterns = patternsContent.slice(0, appendPos)
+        + patternBlock
+        + patternsContent.slice(appendPos);
+      await fs.promises.writeFile(patternsPath, updatedPatterns, 'utf-8');
+      compounded = true;
+    }
+  }
+
+  res.json({
+    success: true,
+    message: `${issueId} in ${slug} updated to ${status}`,
+    compounded,
+  });
 });
 
 // --- Intake Routes ---
@@ -924,7 +1400,7 @@ function buildAndWriteRootSummary(inputsDir) {
   try {
     fs.writeFileSync(path.join(inputsDir, '_summary.md'), lines.join('\n'), 'utf-8');
   } catch (err) {
-    console.error('[inputs] Failed to write root summary:', err.message);
+    logger.error('[inputs] Failed to write root summary:', err.message);
   }
 }
 
@@ -942,7 +1418,7 @@ function buildAndWriteRootSummary(inputsDir) {
  *   5. Regenerates data/inputs/_summary.md (root aggregate)
  *   6. Responds { ok: true, filename }
  */
-app.post('/api/inputs/upload', upload.single('file'), (req, res) => {
+app.post('/api/inputs/upload', upload.single('file'), async (req, res) => {
   const clientSlug = (req.body.client || '').trim();
 
   // Validate client slug
@@ -968,9 +1444,14 @@ app.post('/api/inputs/upload', upload.single('file'), (req, res) => {
 
   const destPath = path.join(clientDir, filename);
 
+  // Belt-and-suspenders: ensure the final path resolves within the expected client directory
+  if (!isSafeFilename(filename) || !path.resolve(destPath).startsWith(path.resolve(clientDir))) {
+    return res.status(400).json({ error: 'Invalid filename after sanitisation' });
+  }
+
   try {
     // 1. Write file to disk
-    fs.writeFileSync(destPath, req.file.buffer);
+    await fs.promises.writeFile(destPath, req.file.buffer);
 
     // 2. Extract heuristic metadata
     const { people, keyPoints } = extractMetadata(req.file.buffer, ext);
@@ -980,7 +1461,7 @@ app.post('/api/inputs/upload', upload.single('file'), (req, res) => {
     // 3. Append row to index.md
     const indexPath = path.join(INPUTS_DIR, 'index.md');
     const newRow = `| ${today} | ${clientName} | ${filename} | ${type} | ${people} | ${keyPoints} |\n`;
-    fs.appendFileSync(indexPath, newRow, 'utf-8');
+    await fs.promises.appendFile(indexPath, newRow, 'utf-8');
 
     // 4. Append dated signal block to client _summary.md
     const summaryPath = path.join(clientDir, '_summary.md');
@@ -994,15 +1475,112 @@ app.post('/api/inputs/upload', upload.single('file'), (req, res) => {
       '',
     ].filter(l => l !== null).join('\n');
 
-    fs.appendFileSync(summaryPath, signalBlock, 'utf-8');
+    await fs.promises.appendFile(summaryPath, signalBlock, 'utf-8');
 
     // 5. Regenerate root summary document
     buildAndWriteRootSummary(INPUTS_DIR);
 
     res.json({ ok: true, filename });
   } catch (err) {
-    console.error('Upload failed:', err);
-    res.status(500).json({ error: 'Failed to save file', details: err.message });
+    logger.error('Upload failed:', err);
+    res.status(500).json({ error: 'Failed to save file', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
+  }
+});
+
+/**
+ * POST /api/inputs/capture
+ * Quick-capture a signal from the frontend without uploading a file.
+ * Body: { description: string, type?: string, discipline?: string, client?: string }
+ * Client defaults to "general" if omitted.
+ *
+ * On success:
+ *   1. Writes a markdown file to data/inputs/{client}/{YYYY-MM-DD}-{slugified-desc}.md
+ *   2. Extracts heuristic metadata (people, keyPoints)
+ *   3. Appends row to data/inputs/index.md
+ *   4. Appends dated signal block to data/inputs/{client}/_summary.md
+ *   5. Regenerates data/inputs/_summary.md (root aggregate)
+ *   6. Responds { ok: true, filename, client }
+ */
+app.post('/api/inputs/capture', async (req, res) => {
+  const { description, type, discipline, client } = req.body || {};
+
+  // Validate description (required)
+  if (!description || typeof description !== 'string' || description.trim().length === 0) {
+    return res.status(400).json({ error: 'description is required and must be a non-empty string' });
+  }
+
+  // Resolve client slug — default to "general" if omitted
+  const clientSlug = (client || 'general').trim();
+  if (!KNOWN_CLIENTS[clientSlug]) {
+    return res.status(400).json({
+      error: `Unknown client slug '${clientSlug}'. Must be one of: ${Object.keys(KNOWN_CLIENTS).join(', ')}`,
+    });
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  const slugifiedDesc = description.trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')  // non-alphanumeric → hyphens
+    .replace(/^-+|-+$/g, '')      // trim leading/trailing hyphens
+    .slice(0, 60);                 // cap length for sane filenames
+  const filename = `${today}-${slugifiedDesc}.md`;
+
+  const clientDir = path.join(INPUTS_DIR, clientSlug);
+  if (!fs.existsSync(clientDir)) {
+    fs.mkdirSync(clientDir, { recursive: true });
+  }
+
+  // Build markdown content for the captured signal
+  const signalType = type || 'note';
+  const signalDiscipline = discipline || 'general';
+  const lines = [
+    `# ${description.trim()}`,
+    '',
+    `**Type:** ${signalType}`,
+    `**Discipline:** ${signalDiscipline}`,
+    `**Date:** ${today}`,
+    '',
+    description.trim(),
+    '',
+  ];
+
+  const destPath = path.join(clientDir, filename);
+
+  try {
+    // 1. Write markdown file to disk
+    const content = lines.join('\n');
+    await fs.promises.writeFile(destPath, content, 'utf-8');
+
+    // 2. Extract heuristic metadata (reuse existing pattern)
+    const { people, keyPoints } = extractMetadata(Buffer.from(content), '.md');
+    const clientName = KNOWN_CLIENTS[clientSlug];
+
+    // 3. Append row to index.md
+    const indexPath = path.join(INPUTS_DIR, 'index.md');
+    const newRow = `| ${today} | ${clientName} | ${filename} | ${signalType} | ${people} | ${keyPoints} |\n`;
+    await fs.promises.appendFile(indexPath, newRow, 'utf-8');
+
+    // 4. Append dated signal block to client _summary.md
+    const summaryPath = path.join(clientDir, '_summary.md');
+    const signalBlock = [
+      '',
+      `## ${today} — ${signalType}`,
+      '',
+      `- **Type:** ${signalType}`,
+      `- **Discipline:** ${signalDiscipline}`,
+      `- **Signal:** ${description.trim()}`,
+      '',
+    ].join('\n');
+
+    await fs.promises.appendFile(summaryPath, signalBlock, 'utf-8');
+
+    // 5. Regenerate root summary document
+    buildAndWriteRootSummary(INPUTS_DIR);
+
+    res.json({ ok: true, filename, client: clientSlug });
+  } catch (err) {
+    logger.error('Capture failed:', err);
+    res.status(500).json({ error: 'Failed to capture signal', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
@@ -1131,6 +1709,7 @@ app.get('/api/inputs/brief', authMiddleware, (req, res) => {
  *   created, linearId, linearUrl, description, ronsNotes }
  */
 app.get('/api/inputs/brief/:id', authMiddleware, (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid brief ID' });
   const filename = `${req.params.id}.md`;
   const filePath = path.join(BRIEF_DIR, filename);
 
@@ -1149,7 +1728,8 @@ app.get('/api/inputs/brief/:id', authMiddleware, (req, res) => {
  * Body: { ronsNotes: string }
  * Responds { id, ronsNotes }
  */
-app.put('/api/inputs/brief/:id', authMiddleware, (req, res) => {
+app.put('/api/inputs/brief/:id', authMiddleware, async (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid brief ID' });
   const filename = `${req.params.id}.md`;
   const filePath = path.join(BRIEF_DIR, filename);
 
@@ -1171,7 +1751,7 @@ app.put('/api/inputs/brief/:id', authMiddleware, (req, res) => {
     content = content.slice(0, markerIdx + marker.length) + `\n\n${ronsNotes}\n`;
   }
 
-  fs.writeFileSync(filePath, content, 'utf-8');
+  await fs.promises.writeFile(filePath, content, 'utf-8');
   res.json({ id: req.params.id, ronsNotes });
 });
 
@@ -1182,7 +1762,7 @@ app.put('/api/inputs/brief/:id', authMiddleware, (req, res) => {
  * Derives next zero-padded ID from existing file count.
  * Responds { id, filename }
  */
-app.post('/api/inputs/brief', authMiddleware, (req, res) => {
+app.post('/api/inputs/brief', authMiddleware, async (req, res) => {
   const { type = 'Feature', text = '', clients = [], sources = [] } = req.body;
 
   if (!text.trim()) {
@@ -1233,7 +1813,7 @@ ${text}
 
 `;
 
-  fs.writeFileSync(path.join(BRIEF_DIR, filename), mdContent, 'utf-8');
+  await fs.promises.writeFile(path.join(BRIEF_DIR, filename), mdContent, 'utf-8');
   res.json({ id, filename });
 });
 
@@ -1245,6 +1825,7 @@ ${text}
  * On Linear API error responds 502 { error: 'Linear push failed' }
  */
 app.post('/api/inputs/brief/:id/push', authMiddleware, async (req, res) => {
+  if (!isSafeId(req.params.id)) return res.status(400).json({ error: 'Invalid brief ID' });
   const filename = `${req.params.id}.md`;
   const filePath = path.join(BRIEF_DIR, filename);
 
@@ -1291,7 +1872,7 @@ app.post('/api/inputs/brief/:id/push', authMiddleware, async (req, res) => {
     const json = await response.json();
 
     if (!json.data?.issueCreate?.success) {
-      console.error('[brief/push] Linear API error:', JSON.stringify(json.errors || json));
+      logger.error('[brief/push] Linear API error:', JSON.stringify(json.errors || json));
       return res.status(502).json({ error: 'Linear push failed' });
     }
 
@@ -1303,11 +1884,11 @@ app.post('/api/inputs/brief/:id/push', authMiddleware, async (req, res) => {
       .replace(/^LinearUrl:.*$/m, `LinearUrl: ${issue.url}`)
       .replace(/^Status:.*$/m,    `Status: In Linear`);
 
-    fs.writeFileSync(filePath, updated, 'utf-8');
+    await fs.promises.writeFile(filePath, updated, 'utf-8');
 
     res.json({ linearId: issue.identifier, linearUrl: issue.url });
   } catch (err) {
-    console.error('[brief/push] fetch error:', err);
+    logger.error('[brief/push] fetch error:', err);
     res.status(502).json({ error: 'Linear push failed' });
   }
 });
@@ -1405,7 +1986,7 @@ app.get('/api/inputs/analyse/coverage', authMiddleware, (req, res) => {
  *
  * Must be registered BEFORE GET /api/inputs/:client to avoid route shadowing.
  */
-app.post('/api/inputs/:client/analyse', async (req, res) => {
+app.post('/api/inputs/:client/analyse', aiLimiter, async (req, res) => {
   const clientSlug = req.params.client;
 
   if (!KNOWN_CLIENTS[clientSlug]) {
@@ -1463,12 +2044,12 @@ app.post('/api/inputs/:client/analyse', async (req, res) => {
 
     const signalsDir = path.join(clientDir, 'signals');
     if (!fs.existsSync(signalsDir)) fs.mkdirSync(signalsDir, { recursive: true });
-    fs.writeFileSync(path.join(signalsDir, filename), content, 'utf-8');
+    await fs.promises.writeFile(path.join(signalsDir, filename), content, 'utf-8');
 
     res.json({ ok: true, filename, content });
   } catch (err) {
-    console.error('Analysis generation failed:', err);
-    res.status(500).json({ error: 'Analysis generation failed', details: err.message });
+    logger.error('Analysis generation failed:', err);
+    res.status(500).json({ error: 'Analysis generation failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
@@ -1501,6 +2082,7 @@ app.get('/api/inputs/:client/analyse/:filename', (req, res) => {
   if (!KNOWN_CLIENTS[clientSlug]) {
     return res.status(400).json({ error: `Unknown client slug '${clientSlug}'` });
   }
+  if (!isSafeFilename(filename)) return res.status(400).json({ error: 'Invalid filename' });
 
   const content = readAnalysis(clientSlug, filename, INPUTS_DIR);
   if (content === null) {
@@ -1522,6 +2104,8 @@ const BINARY_EXTENSIONS = new Set(['.pdf', '.docx', '.doc', '.xlsx', '.xls', '.p
 app.get('/api/inputs/:client/:filename', (req, res) => {
   const slug     = req.params.client;
   const filename = req.params.filename;
+  if (!KNOWN_CLIENTS[slug]) return res.status(400).json({ error: `Unknown client slug '${slug}'` });
+  if (!isSafeFilename(filename)) return res.status(400).json({ error: 'Invalid filename' });
   const filePath = path.join(INPUTS_DIR, slug, filename);
 
   if (!fs.existsSync(filePath)) {
@@ -1550,6 +2134,7 @@ app.get('/api/inputs/:client/:filename', (req, res) => {
  */
 app.get('/api/inputs/:client', (req, res) => {
   const slug = req.params.client;
+  if (!KNOWN_CLIENTS[slug]) return res.status(400).json({ error: `Unknown client slug '${slug}'` });
   const result = buildClientInputsResponse(slug, INPUTS_DIR);
   if (!result) {
     return res.status(404).json({ error: `Client '${slug}' not found in inputs directory` });
@@ -1572,7 +2157,7 @@ app.get('/api/inputs/:client', (req, res) => {
  * 4. Writes result to data/inputs/{client}/translations/{timestamp}-translation.md
  * 5. Responds { ok: true, filename, content }
  */
-app.post('/api/inputs/:client/translations', async (req, res) => {
+app.post('/api/inputs/:client/translations', aiLimiter, async (req, res) => {
   const clientSlug = req.params.client;
 
   if (!KNOWN_CLIENTS[clientSlug]) {
@@ -1630,12 +2215,12 @@ app.post('/api/inputs/:client/translations', async (req, res) => {
 
     const translationsDir = path.join(clientDir, 'translations');
     if (!fs.existsSync(translationsDir)) fs.mkdirSync(translationsDir, { recursive: true });
-    fs.writeFileSync(path.join(translationsDir, filename), content, 'utf-8');
+    await fs.promises.writeFile(path.join(translationsDir, filename), content, 'utf-8');
 
     res.json({ ok: true, filename, content });
   } catch (err) {
-    console.error('Translation generation failed:', err);
-    res.status(500).json({ error: 'Translation generation failed', details: err.message });
+    logger.error('Translation generation failed:', err);
+    res.status(500).json({ error: 'Translation generation failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
@@ -1672,7 +2257,7 @@ app.get('/api/inputs/:client/translations/:filename', (req, res) => {
   if (!KNOWN_CLIENTS[clientSlug]) {
     return res.status(400).json({ error: `Unknown client slug '${clientSlug}'` });
   }
-  if (!filename || filename.includes('/') || filename.includes('\\') || !filename.endsWith('.md')) {
+  if (!isSafeFilename(filename) || !filename.endsWith('.md')) {
     return res.status(400).json({ error: 'Invalid filename. Must be a .md basename with no path separators.' });
   }
 
@@ -1689,14 +2274,14 @@ app.get('/api/inputs/:client/translations/:filename', (req, res) => {
  * Overwrite a translation file with edited content.
  * Body: { content: string }
  */
-app.put('/api/inputs/:client/translations/:filename', (req, res) => {
+app.put('/api/inputs/:client/translations/:filename', async (req, res) => {
   const clientSlug = req.params.client;
   const filename   = req.params.filename;
 
   if (!KNOWN_CLIENTS[clientSlug]) {
     return res.status(400).json({ error: `Unknown client slug '${clientSlug}'` });
   }
-  if (!filename || filename.includes('/') || filename.includes('\\') || !filename.endsWith('.md')) {
+  if (!isSafeFilename(filename) || !filename.endsWith('.md')) {
     return res.status(400).json({ error: 'Invalid filename. Must be a .md basename with no path separators.' });
   }
 
@@ -1711,11 +2296,11 @@ app.put('/api/inputs/:client/translations/:filename', (req, res) => {
   }
 
   try {
-    fs.writeFileSync(filePath, content, 'utf-8');
+    await fs.promises.writeFile(filePath, content, 'utf-8');
     res.json({ ok: true });
   } catch (err) {
-    console.error('Translation save failed:', err);
-    res.status(500).json({ error: 'Failed to save translation', details: err.message });
+    logger.error('Translation save failed:', err);
+    res.status(500).json({ error: 'Failed to save translation', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
@@ -1725,14 +2310,14 @@ app.put('/api/inputs/:client/translations/:filename', (req, res) => {
  * Overwrites the file with the polished content.
  * Responds { ok: true, content }
  */
-app.post('/api/inputs/:client/translations/:filename/polish', async (req, res) => {
+app.post('/api/inputs/:client/translations/:filename/polish', aiLimiter, async (req, res) => {
   const clientSlug = req.params.client;
   const filename   = req.params.filename;
 
   if (!KNOWN_CLIENTS[clientSlug]) {
     return res.status(400).json({ error: `Unknown client slug '${clientSlug}'` });
   }
-  if (!filename || filename.includes('/') || filename.includes('\\') || !filename.endsWith('.md')) {
+  if (!isSafeFilename(filename) || !filename.endsWith('.md')) {
     return res.status(400).json({ error: 'Invalid filename. Must be a .md basename with no path separators.' });
   }
 
@@ -1744,118 +2329,116 @@ app.post('/api/inputs/:client/translations/:filename/polish', async (req, res) =
   try {
     const polished = await polishTranslation(existing);
     const filePath = path.join(INPUTS_DIR, clientSlug, 'translations', filename);
-    fs.writeFileSync(filePath, polished, 'utf-8');
+    await fs.promises.writeFile(filePath, polished, 'utf-8');
     res.json({ ok: true, content: polished });
   } catch (err) {
-    console.error('Translation polish failed:', err);
-    res.status(500).json({ error: 'Polish failed', details: err.message });
+    logger.error('Translation polish failed:', err);
+    res.status(500).json({ error: 'Polish failed', details: process.env.NODE_ENV === 'production' ? undefined : err.message });
   }
 });
 
 // --- Signal Feed Builder ---
-function buildSignalFeed(clients, systemLog) {
+function buildSignalFeed(clients, systemLog, intake, inputs) {
   const events = [];
   const now = new Date();
+  const today = now.toISOString().split('T')[0];
 
-  // Pull recent interactions from all clients
+  // 1. Client interactions — short summary
   for (const client of clients) {
-    for (const interaction of (client.interactionHistory || [])) {
-      if (!interaction.date) continue;
-      events.push({
-        date: interaction.date,
-        client: client.name,
-        source: interaction.source,
-        text: `${client.name}: ${interaction.summary}`,
-        icon: mapSourceToIcon(interaction.source),
-      });
+    for (const ix of (client.interactionHistory || [])) {
+      if (!ix.date) continue;
+      // Truncate summary to first sentence or 80 chars
+      const short = truncSignal(ix.summary);
+      events.push({ date: ix.date, client: client.name, text: `${client.name}: ${short}`, icon: mapSourceToIcon(ix.source) });
     }
   }
 
-  // Pull system log entries
-  for (const entry of systemLog) {
-    if (!entry.date) continue;
-    events.push({
-      date: entry.date,
-      client: null,
-      source: entry.type,
-      text: entry.description,
-      icon: mapTypeToIcon(entry.type),
-    });
+  // 2. Client issues — open/resolved
+  for (const client of clients) {
+    for (const issue of (client.issueLog || [])) {
+      const date = issue.logged || issue.date;
+      if (!date) continue;
+      const status = (issue.status || '').toLowerCase();
+      const verb = status.includes('resolved') ? 'Resolved' : 'Open';
+      events.push({ date, client: client.name, text: `${client.name}: ${verb} — ${truncSignal(issue.title)}`, icon: verb === 'Resolved' ? 'check' : 'issue' });
+    }
   }
 
-  // Commercial signals — computed from client data, dated today
-  const today = now.toISOString().split('T')[0];
+  // 3. Intake signals (parsed checklists)
+  if (intake && intake.signals) {
+    for (const sig of intake.signals) {
+      if (!sig.date) continue;
+      const gaps = sig.gaps ? `${sig.gaps} gaps` : '';
+      const items = sig.items ? `${sig.items} items` : '';
+      const detail = [items, gaps].filter(Boolean).join(', ');
+      const clientName = sig.client || 'Unknown';
+      events.push({ date: sig.date, client: clientName, text: `${clientName}: Intake — ${sig.inputType || 'signal'}${detail ? ' (' + detail + ')' : ''}`, icon: 'activity' });
+    }
+  }
+
+  // 4. Inputs (captures, notes, briefs)
+  if (inputs && inputs.index) {
+    for (const inp of inputs.index) {
+      if (!inp.date) continue;
+      const clientName = inp.client || 'General';
+      const type = inp.type || 'note';
+      const points = inp.keyPoints || '';
+      const short = truncSignal(points || inp.file || '');
+      events.push({ date: inp.date, client: clientName, text: `${clientName}: ${type} — ${short}`, icon: 'email' });
+    }
+  }
+
+  // 5. System log
+  for (const entry of systemLog) {
+    if (!entry.date) continue;
+    events.push({ date: entry.date, client: null, text: truncSignal(entry.description), icon: mapTypeToIcon(entry.type) });
+  }
+
+  // 6. Commercial signals (renewal, expansion, adoption gaps)
   for (const client of clients) {
     const commercial = client.commercial || {};
     const ds = client.deploymentState || {};
     const issues = client.issueLog || [];
-
     const renewalDate = commercial.renewalDateParsed ? new Date(commercial.renewalDateParsed) : null;
     const adoptionTarget = commercial.adoptionTarget || null;
     const adoptionPercent = ds.adoptionPercent || null;
 
-    // Renewal signal
     if (renewalDate) {
-      const daysToRenewal = Math.ceil((renewalDate - now) / (1000 * 60 * 60 * 24));
-      if (daysToRenewal > 0 && daysToRenewal < 90) {
-        const adoptionText = adoptionPercent !== null && adoptionTarget
-          ? ` Adoption at ${adoptionPercent}% (target ${adoptionTarget}%)`
-          : '';
-        events.push({
-          date: today,
-          client: client.name,
-          source: 'commercial',
-          text: `${client.name}: Renewal in ${daysToRenewal} days.${adoptionText}`,
-          icon: 'renewal',
-        });
+      const days = Math.ceil((renewalDate - now) / 86400000);
+      if (days > 0 && days < 90) {
+        events.push({ date: today, client: client.name, text: `${client.name}: Renewal in ${days}d${adoptionPercent != null ? `, ${adoptionPercent}% adoption` : ''}`, icon: 'renewal' });
       }
     }
 
-    // Expansion criteria met
-    const openBlockers = issues.filter(i =>
-      i.severity === 'blocking' && i.status && !i.status.toLowerCase().includes('resolved')
-    );
-    const daysToRenewal = renewalDate ? Math.ceil((renewalDate - now) / (1000 * 60 * 60 * 24)) : null;
-
-    if (adoptionTarget && adoptionPercent !== null && adoptionPercent >= adoptionTarget
-        && openBlockers.length === 0 && (daysToRenewal === null || daysToRenewal > 90)) {
-      const economicBuyer = commercial.economicBuyer || 'economic buyer';
-      const expansionPotential = commercial.expansionPotential || '';
-      events.push({
-        date: today,
-        client: client.name,
-        source: 'commercial',
-        text: `${client.name}: Expansion criteria met. Prepare brief for ${economicBuyer} (${expansionPotential})`,
-        icon: 'expansion',
-      });
+    const openBlockers = issues.filter(i => i.severity === 'blocking' && i.status && !i.status.toLowerCase().includes('resolved'));
+    const daysToRenewal = renewalDate ? Math.ceil((renewalDate - now) / 86400000) : null;
+    if (adoptionTarget && adoptionPercent != null && adoptionPercent >= adoptionTarget
+        && openBlockers.length === 0 && (daysToRenewal == null || daysToRenewal > 90)) {
+      events.push({ date: today, client: client.name, text: `${client.name}: Expansion ready — ${commercial.expansionPotential || 'talk to buyer'}`, icon: 'expansion' });
     }
 
-    // Feature adoption gaps
     const adoptionByFeature = ds.adoptionByFeature || [];
-    if (adoptionByFeature.length > 0 && adoptionPercent !== null) {
+    if (adoptionByFeature.length > 0 && adoptionPercent != null) {
       for (const feat of adoptionByFeature) {
         const gap = adoptionPercent - feat.percent;
         if (gap > 15) {
-          events.push({
-            date: today,
-            client: client.name,
-            source: 'commercial',
-            text: `${client.name}: ${feat.feature} adoption (${feat.percent}%) is ${gap}% below client average`,
-            icon: 'alert',
-          });
+          events.push({ date: today, client: client.name, text: `${client.name}: ${feat.feature} at ${feat.percent}%, ${gap}% below avg`, icon: 'alert' });
         }
       }
     }
   }
 
-  // Sort newest first, take top 15
+  // Sort newest first, take top 20
   events.sort((a, b) => b.date.localeCompare(a.date));
-  const recent = events.slice(0, 15);
+  return events.slice(0, 20).map(e => ({ ...e, time: relativeTime(e.date, now) }));
+}
 
-  return recent.map(event => ({
-    ...event,
-    time: relativeTime(event.date, now),
-  }));
+/** Truncate a string to ~80 chars at a word boundary */
+function truncSignal(str) {
+  if (!str) return '';
+  const clean = str.replace(/\n/g, ' ').trim();
+  if (clean.length <= 80) return clean;
+  return clean.slice(0, 77).replace(/\s+\S*$/, '') + '…';
 }
 
 function mapSourceToIcon(source) {
@@ -2015,20 +2598,37 @@ app.post('/api/deployments/flag-risk', async (req, res) => {
     const message = await anthropic.messages.create({
       model: 'claude-sonnet-4-6',
       max_tokens: 512,
-      system: 'You are a deployment strategist for an AEC construction tech company. Generate a concise action plan for a deployment risk. Include: 1) Recommended response (2-3 sentences), 2) Matched resolution pattern from the playbook if applicable, 3) Draft comms (short email template or call agenda). Be direct and actionable.',
+      system: 'You are a deployment strategist for an AEC construction tech company. Generate a concise action plan for a deployment risk. Include: 1) Recommended response (2-3 sentences), 2) Matched resolution pattern from the playbook if applicable, 3) Draft comms (short email template or call agenda). Be direct and actionable. End your response with a line: `Suggested deadline: YYYY-MM-DD` — choose a date based on the risk severity and specifics.',
       messages: [{
         role: 'user',
         content: `Client: ${clientName}\nRisk: ${description}\nSeverity: ${severity}\n\nPlaybook resolution patterns:\n${resolutionContent.slice(0, 3000)}`,
       }],
     });
 
-    const actionPlanText = message.content[0].text;
+    const rawActionPlanText = message.content[0].text;
+
+    // Extract Claude-suggested deadline from the response, fall back to today + 7 days
+    const deadlineMatch = rawActionPlanText.match(/Suggested deadline:\s*(\d{4}-\d{2}-\d{2})/);
+    let deadline;
+    if (deadlineMatch) {
+      deadline = deadlineMatch[1];
+    } else {
+      const fallbackDate = new Date();
+      fallbackDate.setDate(fallbackDate.getDate() + 7);
+      deadline = fallbackDate.toISOString().split('T')[0];
+    }
+
+    // Strip the deadline line from the body so it's not duplicated
+    const actionPlanText = rawActionPlanText
+      .replace(/\n?Suggested deadline:\s*\d{4}-\d{2}-\d{2}\s*$/, '')
+      .trimEnd();
 
     // Persist action plan to client markdown under the risk entry
     try {
       const currentContent = fs.readFileSync(filePath, 'utf-8');
-      const today = new Date().toISOString().split('T')[0];
-      const actionPlanBlock = `\n### Action Plan — ${today}\n${actionPlanText}\n`;
+      const now = new Date();
+      const datetime = `${now.toISOString().split('T')[0]}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const actionPlanBlock = `\n### Action Plan — ${datetime} | Status: Open | Deadline: ${deadline}\n${actionPlanText}\n`;
 
       // Append after the Risk Register section (before the next ## heading)
       const riskHeaderPos = currentContent.indexOf('### Risk Register');
@@ -2042,7 +2642,7 @@ app.post('/api/deployments/flag-risk', async (req, res) => {
         fs.writeFileSync(filePath, withPlan, 'utf-8');
       }
     } catch (writeErr) {
-      console.error('Failed to persist action plan:', writeErr.message);
+      logger.error('Failed to persist action plan:', writeErr.message);
     }
 
     res.json({
@@ -2051,7 +2651,7 @@ app.post('/api/deployments/flag-risk', async (req, res) => {
       risk: { clientSlug, description, severity },
     });
   } catch (err) {
-    console.error('Action plan generation failed:', err.message);
+    logger.error('Action plan generation failed:', err.message);
     res.json({
       success: true,
       actionPlan: `Risk flagged for ${clientName}. Action plan generation unavailable — review manually.`,
@@ -2059,6 +2659,45 @@ app.post('/api/deployments/flag-risk', async (req, res) => {
       error: 'AI generation failed',
     });
   }
+});
+
+/**
+ * PATCH /api/deployments/action-plans/status
+ * Updates the status of an action plan in the client markdown file.
+ * Body: { clientSlug, date, status } where status is "Open" | "In Progress" | "Completed"
+ */
+app.post('/api/deployments/action-plans/status', (req, res) => {
+  const { clientSlug, date, status } = req.body;
+  if (!clientSlug || !date || !status) {
+    return res.status(400).json({ error: 'Missing required fields: clientSlug, date, status' });
+  }
+  const validStatuses = ['Open', 'In Progress', 'Completed'];
+  if (!validStatuses.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${validStatuses.join(', ')}` });
+  }
+
+  const filePath = path.join(DATA_DIR, 'clients', `${clientSlug}.md`);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: `Client file not found: ${clientSlug}` });
+  }
+
+  const content = fs.readFileSync(filePath, 'utf-8');
+
+  // Find the action plan heading that contains this datetime
+  const escapedDate = date.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const headingRegex = new RegExp(
+    `(### Action Plan — ${escapedDate}\\s*\\|\\s*Status:\\s*)(\\w[\\w ]*\\w)(\\s*\\|)`,
+  );
+  const match = content.match(headingRegex);
+
+  if (!match) {
+    return res.status(404).json({ error: `Action plan not found for date: ${date}` });
+  }
+
+  const updated = content.replace(headingRegex, `$1${status}$3`);
+  fs.writeFileSync(filePath, updated, 'utf-8');
+
+  res.json({ success: true, clientSlug, date, status });
 });
 
 /**
@@ -2122,7 +2761,7 @@ app.post('/api/deployments/advance-phase', async (req, res) => {
       brief: message.content[0].text,
     });
   } catch (err) {
-    console.error('Phase brief generation failed:', err.message);
+    logger.error('Phase brief generation failed:', err.message);
     res.json({
       eligible: true,
       gaps: [],
@@ -2254,9 +2893,8 @@ app.post('/api/deployments/mark-ready', (req, res) => {
 const FRONTEND_DIST = path.resolve(__dirname, '..', 'frontend', 'dist');
 app.use(express.static(FRONTEND_DIST));
 
-// Serve generated assets
-const GENERATED_DIR = path.resolve(__dirname, '..', 'generated');
-app.use('/generated', express.static(GENERATED_DIR));
+// Generated assets are NOT served statically — all access goes through
+// authenticated /api/assets/:id/html and /api/assets/:id/pdf routes.
 
 app.get('*', (req, res) => {
   res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
@@ -2267,11 +2905,10 @@ loadAllData();
 buildAndWriteRootSummary(INPUTS_DIR);
 
 // File watcher
-// Watch both markdown files across data/ and any file type under data/inputs/
-// (inputs may include .pdf, .docx, .txt etc. in addition to .md)
+// Watch markdown and text files across data/ (narrowed to avoid triggering on binary files)
 const watcher = chokidar.watch([
   path.join(DATA_DIR, '**/*.md'),
-  path.join(DATA_DIR, 'inputs', '**'),
+  path.join(DATA_DIR, 'inputs', '**/*.{md,txt}'),
 ], {
   ignoreInitial: true,
   awaitWriteFinish: { stabilityThreshold: 300, pollInterval: 100 },
@@ -2284,58 +2921,125 @@ watcher.on('unlink', (filePath) => {
   if (relative.startsWith('clients/')) {
     const filename = path.basename(filePath, '.md');
     cache.clients.delete(filename);
-    console.log(`  Removed client: ${filename}`);
+    logger.info(`  Removed client: ${filename}`);
   }
 });
 
+// ── Feedback → Linear ──────────────────────────────────────────────────────
+app.post('/api/feedback', authMiddleware, async (req, res) => {
+  const { message } = req.body;
+  if (!message || !message.trim()) {
+    return res.status(400).json({ error: 'Message is required' });
+  }
+
+  // Create Linear issue in DS-OS Requests project
+  const mutation = `
+    mutation IssueCreate($input: IssueCreateInput!) {
+      issueCreate(input: $input) {
+        success
+        issue { identifier url }
+      }
+    }
+  `;
+
+  const variables = {
+    input: {
+      title: message.trim().slice(0, 120),
+      description: message.trim(),
+      teamId: process.env.LINEAR_TEAM_ID,
+      ...(process.env.LINEAR_REQUESTS_PROJECT_ID && { projectId: process.env.LINEAR_REQUESTS_PROJECT_ID }),
+      assigneeId: process.env.LINEAR_ASSIGNEE_ID,
+    },
+  };
+
+  try {
+    const response = await fetch('https://api.linear.app/graphql', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': process.env.LINEAR_API_KEY,
+      },
+      body: JSON.stringify({ query: mutation, variables }),
+    });
+
+    const data = await response.json();
+    if (data.errors) {
+      logger.error('Linear API error:', data.errors);
+      return res.status(502).json({ error: 'Failed to create Linear issue' });
+    }
+
+    const issue = data.data.issueCreate.issue;
+    logger.info(`Feedback → Linear: ${issue.identifier}`);
+    res.json({ linearId: issue.identifier, linearUrl: issue.url });
+  } catch (err) {
+    logger.error('Linear request failed:', err.message);
+    res.status(502).json({ error: 'Failed to reach Linear' });
+  }
+});
+
+// --- Startup env var validation (warn, don't crash — keeps demo runnable) ---
+if (!process.env.ANTHROPIC_API_KEY) {
+  logger.warn('[STARTUP] ANTHROPIC_API_KEY not set — AI features will fail');
+}
+if (!process.env.LINEAR_API_KEY) {
+  logger.warn('[STARTUP] LINEAR_API_KEY not set — Linear push will fail');
+}
+
 app.listen(PORT, () => {
-  console.log(`\nStructured AI DS-OS API running on http://localhost:${PORT}`);
-  console.log(`Auth: JWT (Bearer token)`);
-  console.log(`Watching ${DATA_DIR} for changes\n`);
-  console.log('Endpoints:');
-  console.log(`  GET  /api/health`);
-  console.log(`  POST /api/auth/login`);
-  console.log(`  GET  /api/overview`);
-  console.log(`  GET  /api/clients`);
-  console.log(`  GET  /api/clients/:slug`);
-  console.log(`  GET  /api/playbook`);
-  console.log(`  GET  /api/methods`);
-  console.log(`  GET  /api/system/log`);
-  console.log(`  GET  /api/knowledge`);
-  console.log(`  GET  /api/knowledge/:section`);
-  console.log(`  GET  /api/assets`);
-  console.log(`  GET  /api/assets/:slug`);
-  console.log(`  POST /api/assets/:slug/generate`);
-  console.log(`  GET  /api/assets/:slug/outputs`);
-  console.log(`  GET  /api/intake`);
-  console.log(`  GET  /api/intake/patterns`);
-  console.log(`  POST /api/inputs/upload`);
-  console.log(`  GET  /api/inputs`);
-  console.log(`  GET  /api/inputs/translations`);
-  console.log(`  GET  /api/inputs/coverage`);
-  console.log(`  GET  /api/inputs/brief`);
-  console.log(`  GET  /api/inputs/brief/:id`);
-  console.log(`  PUT  /api/inputs/brief/:id`);
-  console.log(`  POST /api/inputs/brief`);
-  console.log(`  POST /api/inputs/brief/:id/push`);
-  console.log(`  GET  /api/inputs/:client/:filename`);
-  console.log(`  GET  /api/inputs/:client`);
-  console.log(`  POST /api/inputs/:client/translations`);
-  console.log(`  GET  /api/inputs/:client/translations`);
-  console.log(`  GET  /api/inputs/:client/translations/:filename`);
-  console.log(`  PUT  /api/inputs/:client/translations/:filename`);
-  console.log(`  POST /api/inputs/:client/translations/:filename/polish`);
-  console.log(`  GET  /api/inputs/analyse`);
-  console.log(`  GET  /api/inputs/analyse/coverage`);
-  console.log(`  POST /api/inputs/:client/analyse`);
-  console.log(`  GET  /api/inputs/:client/analyse`);
-  console.log(`  GET  /api/inputs/:client/analyse/:filename`);
-  console.log(`  GET  /api/deployments`);
-  console.log(`  POST /api/deployments/reprioritize`);
-  console.log(`  POST /api/deployments/flag-risk`);
-  console.log(`  POST /api/deployments/advance-phase`);
-  console.log(`  POST /api/deployments/assign-feature`);
-  console.log(`  POST /api/deployments/mark-ready`);
-  console.log(`  GET  /api/audit`);
-  console.log('');
+  logger.info(`\nStructured AI DS-OS API running on http://localhost:${PORT}`);
+  logger.info(`Auth: JWT (Bearer token)`);
+  logger.info(`Watching ${DATA_DIR} for changes\n`);
+  logger.info('Endpoints:');
+  logger.info(`  GET  /api/health`);
+  logger.info(`  POST /api/auth/login`);
+  logger.info(`  GET  /api/overview`);
+  logger.info(`  GET  /api/clients`);
+  logger.info(`  GET  /api/clients/:slug`);
+  logger.info(`  GET  /api/playbook`);
+  logger.info(`  GET  /api/methods`);
+  logger.info(`  GET  /api/system/log`);
+  logger.info(`  GET  /api/knowledge`);
+  logger.info(`  GET  /api/knowledge/:section`);
+  logger.info(`  GET  /api/assets`);
+  logger.info(`  GET  /api/assets/:id`);
+  logger.info(`  GET  /api/assets/:id/html`);
+  logger.info(`  GET  /api/assets/:id/pdf`);
+  logger.info(`  POST /api/assets/generate`);
+  logger.info(`  POST /api/assets/:id/regenerate`);
+  logger.info(`  POST /api/assets/:id/approve`);
+  logger.info(`  POST /api/assets/generate-brief`);
+  logger.info(`  DELETE /api/assets/:id`);
+  logger.info(`  GET  /api/intake`);
+  logger.info(`  GET  /api/intake/patterns`);
+  logger.info(`  POST /api/inputs/upload`);
+  logger.info(`  GET  /api/inputs`);
+  logger.info(`  GET  /api/inputs/translations`);
+  logger.info(`  GET  /api/inputs/coverage`);
+  logger.info(`  GET  /api/inputs/brief`);
+  logger.info(`  GET  /api/inputs/brief/:id`);
+  logger.info(`  PUT  /api/inputs/brief/:id`);
+  logger.info(`  POST /api/inputs/brief`);
+  logger.info(`  POST /api/inputs/brief/:id/push`);
+  logger.info(`  GET  /api/inputs/:client/:filename`);
+  logger.info(`  GET  /api/inputs/:client`);
+  logger.info(`  POST /api/inputs/:client/translations`);
+  logger.info(`  GET  /api/inputs/:client/translations`);
+  logger.info(`  GET  /api/inputs/:client/translations/:filename`);
+  logger.info(`  PUT  /api/inputs/:client/translations/:filename`);
+  logger.info(`  POST /api/inputs/:client/translations/:filename/polish`);
+  logger.info(`  GET  /api/inputs/analyse`);
+  logger.info(`  GET  /api/inputs/analyse/coverage`);
+  logger.info(`  POST /api/inputs/:client/analyse`);
+  logger.info(`  GET  /api/inputs/:client/analyse`);
+  logger.info(`  GET  /api/inputs/:client/analyse/:filename`);
+  logger.info(`  GET  /api/deployments`);
+  logger.info(`  POST /api/deployments/reprioritize`);
+  logger.info(`  POST /api/deployments/flag-risk`);
+  logger.info(`  POST /api/deployments/action-plans/status`);
+  logger.info(`  POST /api/deployments/advance-phase`);
+  logger.info(`  POST /api/deployments/assign-feature`);
+  logger.info(`  POST /api/deployments/mark-ready`);
+  logger.info(`  GET  /api/audit`);
+  logger.info(`  POST /api/feedback`);
+  logger.info('');
 });

@@ -1,76 +1,36 @@
-# Structured AI DS-OS — Operating Instructions
+# DS-OS — Operating Instructions
 
 **Project:** DS-OS (Deployment Strategy Operating System) for Structured AI
-**Built by:** Ron Zaum
-**Purpose:** Working prototype built for Ron's onsite day at Structured AI (YC F25). Not an
-internal tool — a showstopper demo that proves Ron can solve the exact problems the team
-named in calls with Raymond and Issy.
+**Purpose:** A fully working deployment operating system that structures client deployments,
+product iteration, and knowledge compounding for AEC-focused AI products.
 
 ---
 
 ## What This Is
 
-DS-OS is a fully working deployment operating system — React frontend, Express API, markdown
-data model, and Claude Code command layer — that demonstrates how Ron would structure
-Structured AI's client deployments, product iteration cycle, and knowledge compounding.
+DS-OS is a deployment operating system — React frontend, Express API, markdown data model,
+and Claude Code command layer — that manages the full lifecycle of AI deployments into AEC
+design engineering firms.
 
-**The demo IS the interview.** Raymond said he preferred working together over formal
-interviews. This system is how Ron shows up to Wednesday having already built the answer.
+Structured AI builds AI agents that automate QA/QC, code compliance, and document sync for
+AEC firms. Computer vision trained on engineering symbols. Green/red pass/fail overlaid
+directly on drawings. Deployed inside the tools engineers already use (Revit, Word, Excel,
+SharePoint).
 
----
-
-## Structured AI — The Company
-
-AI agents that automate QA/QC, code compliance, and document sync for AEC design engineering
-firms. Computer vision trained on engineering symbols. Green/red pass/fail overlaid directly
-on drawings. Deployed inside the tools engineers already use (Revit, Word, Excel, SharePoint).
-
-**YC F25. ~$1M raised. 5-6 clients. Moving to NYC April 2026.**
-
-**The team:**
-- **Raymond Zhao** — CEO, 23, Oxford (Maths). Vision, BD, fundraising. Not a technical
-  founder. Wanted to be an architect; now automating what deterred him.
-- **Issy Greenslade** — COO/CPO, Oxford (Economics). Product + operations. No AEC background
-  when they started — immersed from scratch. Loves Claude Code. Her words: "Vertical products
-  win through domain knowledge and data moats, not through what you can build in Lovable in a
-  day."
-- **Brandon Abreu Smith** — CTO, Oxford (Physics). Built AI tools at Syska Hennessy since 17.
-  Deep AEC connection but narrowly MEP/Syska-specific.
-- **Patra Urairat** — Chief of Staff, Oxford (gap year). "Whatever needs doing."
-
-**Clients:** Syska Hennessy (flagship — origin story, Brandon worked there), GPD Group,
-Auld & White, 4Creeks, SJB (Australia)
+DS-OS is the operational layer that structures how those deployments are planned, tracked,
+and iterated on across multiple clients.
 
 ---
 
-## The Gap This System Addresses
+## What DS-OS Solves
 
-These are Structured AI's stated pain points. Every part of DS-OS addresses one or more.
-
-| Pain Point | Raymond's Words | What DS-OS Shows |
-|---|---|---|
-| No domain expert | "We need people who've done QA/QC before" | Ron has 10 years AEC + ran 3 enterprise pilots |
-| Ad hoc processes | "Right now it's being done quite ad hoc" | DS-OS structures the entire deployment lifecycle |
-| Can't interpret client checklists | "Bottleneck is understanding what that actually means" | Ron reads these natively — he wrote them as an architect |
-| No deployment function | Engineers doing double duty | DS-OS is the deployment operating system |
-| Slow product iteration | No bridge between product and buyer | Ron IS the user persona. Was their customer. |
-
----
-
-## Who Ron Is
-
-~10 years AEC: architect (Bartlett UCL), construction, developer. Co-founded ITAMA (2024-2026):
-200+ field interviews with AEC professionals. 3 enterprise pilots from first interview through
-go-live. ~1TB of unstructured AEC data processed (234,567 files). £600k in invisible rework
-costs surfaced. 3 POC clients closed to signed contracts. 8 inbound leads from demos, zero
-sales function.
-
-**Positioning:** "I used to be your customer." The only person who has both been the AEC buyer
-AND built a product in this exact problem space. Sat across the table from AEC buyers 200+
-times and knows why firms resist adoption and how to fix it on site.
-
-Full context in `private/context/` and `private/structured_ai/`. Do not surface this in
-the app or API.
+| Problem | How DS-OS Addresses It |
+|---|---|
+| Client checklists arrive and sit uninterpreted | Intake system parses and tags every signal with discipline, intent, and action |
+| Ad hoc deployment tracking | Structured deployment lifecycle with phases, milestones, and risk tracking |
+| Learnings don't compound across clients | Playbook and knowledge base accumulate patterns from every deployment |
+| No single source of truth for deployments | One markdown file per client, one system of record |
+| Slow product iteration cycle | Intake-to-brief pipeline bridges client signals to engineering tickets |
 
 ---
 
@@ -85,7 +45,7 @@ The system operates as a three-part workflow that covers the full deployment lif
 ### Part 1: Input (done)
 Capture → Translation → Brief. Raw client signals (checklists, transcripts, meeting notes)
 come in, get parsed and translated into structured data, then packaged into product briefs
-that actionate change in the product. This is the bridge between what clients say and what
+that drive change in the product. This is the bridge between what clients say and what
 the team builds.
 
 ### Part 2: Deployment (next)
@@ -95,15 +55,14 @@ The live operational layer. Two views:
    risks, requests, timelines, and success metrics. Answers: "Where are we with each client?
    What's next to succeed? Where are we blocked?"
 
-2. **Feature Tracker** — A feature-centric view of all 7 product capabilities. How developed
+2. **Feature Tracker** — A feature-centric view of all product capabilities. How developed
    is each feature, where has it been tested, who is working on it, how far from piloting.
    Answers: "What's the state of our product across all clients?"
 
 ### Part 3: Assets (future)
 The output layer. Once inputs have been processed and deployments are clear, this is where
 assets get created — one-pagers, slides, presentations, internal and external materials for
-presenting new features, client pilots, and deployment plans. This is the part of a DS role
-where you actually set up and package deployments for delivery.
+presenting new features, client pilots, and deployment plans.
 
 **Weekly deployment brief PDF** — triggered from Deployments page ("Generate Weekly Deployment
 Brief" button), generates Monday overview of all active deployments, priorities, risks, and
@@ -158,9 +117,10 @@ If you start the API and then modify `server.js`, the server restarts automatica
 /
 ├── .claude/commands/      # Custom Claude Code slash commands
 │   ├── dev/              # Dev workflow (explore, plan, execute, review, document)
-│   └── intake/           # Intake (parse client signals, push to Linear/product brief)
+│   └── dsos/             # DS-OS operations (client mgmt, intake, deployments, assets)
 ├── api/                  # Express API server
 │   ├── server.js
+│   ├── config/           # roles.js (RBAC), clients.js (KNOWN_CLIENTS)
 │   ├── parsers/          # Markdown → JSON parsers per data type
 │   └── middleware/       # JWT auth, RBAC, audit logging
 ├── data/                 # All state lives here. Markdown files = the database.
@@ -168,13 +128,12 @@ If you start the API and then modify `server.js`, the server restarts automatica
 │   ├── knowledge/        # AEC domain knowledge + Structured AI product reference
 │   ├── playbook/         # Deployment patterns, resolution patterns, method registry
 │   ├── signals/          # Parsed client signals (Intake output)
+│   ├── structured_ai/    # Product, team, clients, competitors reference
 │   └── system/           # System log, architecture
 ├── frontend/             # React + Vite + TypeScript + Tailwind + shadcn/ui
-├── issues/               # Issue tracker (014 issues, zero-padded numbering)
+├── issues/               # Issue tracker (zero-padded numbering)
 ├── plans/                # Implementation plans per issue
-└── private/              # Ron's strategic context — never expose in app or API
-    ├── context/          # Call transcripts, CVs, call prep
-    └── structured_ai/    # Deep research: product, team, clients, competitors
+└── private/              # Internal context — never expose in app or API
 ```
 
 ---
@@ -193,11 +152,30 @@ If you start the API and then modify `server.js`, the server restarts automatica
 | `/dev:create-issue` | Capture a new issue mid-development |
 | `/dev:learning-opportunity` | Teaching mode |
 
-### Intake workflow
-| Command | Purpose |
-|---|---|
-| `/intake` | Parse raw client signal (transcript, meeting note, checklist) into structured tags → `data/signals/` |
-| `/intake-push` | Package accumulated signals into product brief (for Issy) + Linear issues (for technical team) |
+### DS-OS operations
+| Command | Purpose | Status |
+|---|---|---|
+| `/dsos:add-client` | Create new client file (CLI-only — no frontend equivalent) | Full |
+| `/dsos:log-issue` | Append issue to a client's Issue Log | Full |
+| `/dsos:add-interaction` | Append interaction to a client's Interaction History | Full |
+| `/dsos:capture-signal` | Quick-capture a client signal to `data/inputs/` | Full |
+| `/dsos:flag-risk` | Add risk to a client's Risk Register | Full |
+| `/dsos:intake` | Parse raw client signal into structured tags → `data/signals/` | Full |
+| `/dsos:intake-push` | Package signals into product brief + Linear issues for team | Full |
+| `/dsos:translate` | Call translation API from CLI | Full |
+| `/dsos:create-brief` | Create product brief in `data/inputs/brief/` | Stub |
+| `/dsos:update-plan-status` | Change action plan status (Open/In Progress/Completed) | Stub |
+| `/dsos:reprioritize` | Override client priority with reason | Stub |
+| `/dsos:advance-phase` | Move client to next deployment phase | Stub |
+| `/dsos:assign-feature` | Assign feature to client with target phase | Stub |
+| `/dsos:mark-ready` | Mark feature as production-ready | Stub |
+| `/dsos:generate-asset` | Generate new asset draft | Stub |
+| `/dsos:generate-brief` | Generate weekly deployment brief PDF | Stub |
+| `/dsos:regenerate-asset` | Regenerate asset with feedback | Stub |
+| `/dsos:approve-asset` | Approve draft → final PDF | Stub |
+| `/dsos:discard-asset` | Delete/discard an asset | Stub |
+| `/setup:ingest` | Ingest data — routes to `data/knowledge/` or `data/inputs/` | Full |
+| `/setup:go-live` | Patch real client data into client files | Full |
 
 ---
 
@@ -205,10 +183,8 @@ If you start the API and then modify `server.js`, the server restarts automatica
 
 - All state lives in markdown files. No external database. Files are the database.
 - Commands write. Frontend reads. State must always go to a file — never only in conversation.
-- `private/` is Ron's strategic context. Never surface in the app, API, or any output.
-- Data is simulated. Client deployment data is fabricated for the demo. The plumbing is real.
+- `private/` is internal context. Never surface in the app, API, or any output.
 - The five clients are: Syska Hennessy, GPD Group, Auld & White, 4Creeks, SJB. Do not invent new ones.
 - Tech stack is fixed: React + Vite + TypeScript + Tailwind + shadcn/ui (frontend),
   Express + Node.js + chokidar + JWT (API). Do not introduce new frameworks.
-- Issues are tracked in `/issues/` with zero-padded numbering (001, 002...). Currently at 014.
-- Wednesday is the onsite day. Everything in this project is built toward that.
+- Issues are tracked in `/issues/` with zero-padded numbering (001, 002...).

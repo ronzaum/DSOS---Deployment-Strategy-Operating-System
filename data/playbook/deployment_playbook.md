@@ -44,6 +44,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 ## Deployment Patterns
 
 ### Pattern: Start with the Champion Engineer
+- **Type:** Do
 - **Source:** Syska Hennessy | 2025-10-01
 - **Applies when:** Any new deployment
 - **Pattern:** Every successful deployment starts with one engineer who believes in AI-powered QA/QC. They use the tool on real projects, provide feedback, and become the internal advocate. Without a champion, adoption stalls because there's no one inside the firm saying "this actually works"
@@ -51,6 +52,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Syska: Maria Santos; Auld & White: Rachel Torres; GPD: Tom Radzinski)
 
 ### Pattern: MEP Checks First to Prove Value
+- **Type:** Do
 - **Source:** Syska Hennessy | 2025-12-15
 - **Applies when:** Multi-disciplinary firms with MEP capability
 - **Pattern:** MEP electrical checks are the most mature product area (Brandon built them at Syska). Starting with electrical drawing checks produces the fastest time-to-value and most accurate results. Other disciplines (structural, civil, architecture) have less mature checks — starting there risks a poor first impression
@@ -58,6 +60,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Syska: electrical first, 88% adoption. GPD: MEP first, 67% adoption. Both positive)
 
 ### Pattern: Weekly Check-in Cadence
+- **Type:** Do
 - **Source:** All deployments | 2026-01-01
 - **Applies when:** Any active deployment
 - **Pattern:** Weekly 30-minute video calls with the deployment champion and/or QA lead. Review: (1) What's working, (2) What's not, (3) New check requests, (4) Adoption blockers. This is the iteration cycle — Raymond confirmed weekly catch-ups with a few engineers at each client is the core feedback loop
@@ -65,6 +68,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (standard practice across all clients)
 
 ### Pattern: Custom Check Requests Accelerate Trust
+- **Type:** Do
 - **Source:** Syska Hennessy + GPD Group | 2026-02-01
 - **Applies when:** Client requests a check type that doesn't exist yet
 - **Pattern:** When a client asks "Can you check for X?" and you deliver within 1-2 weeks, trust accelerates dramatically. The client sees the tool as responsive to THEIR needs, not a generic product. This is the FDE model in action — bespoke deployment builds switching costs
@@ -72,6 +76,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Syska: firm-specific standards enforcement built on request. GPD: discipline-specific standards profiles built on request)
 
 ### Pattern: Framing AI as Assistant, Not Auditor
+- **Type:** Do
 - **Source:** Syska Hennessy ISSUE-003 | 2025-10-28
 - **Applies when:** Any deployment with experienced engineers (10+ years)
 - **Pattern:** Senior engineers resist AI that appears to "check their work." They have 20 years of experience and don't want a machine telling them they're wrong. The framing must be: "This catches the things that slip through at 2 AM, not the things you already know." Include a "Dismiss" button on every issue — dismissals are training data, not failures
@@ -79,6 +84,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Syska: trust recovered within 2 weeks of reframing)
 
 ### Pattern: Index All Standard Versions
+- **Type:** Do
 - **Source:** Syska Hennessy ISSUE-002 | 2025-12-05
 - **Applies when:** Client has legacy projects or historical drawings alongside current work
 - **Pattern:** Firms evolve their standards over time. If the AI only knows the current standard, it flags legacy symbols/conventions as errors. Engineers working on renovation/retrofit projects (which reference legacy drawings) lose trust in the tool. Index ALL versions — current AND legacy — and differentiate between "error" and "legacy variant"
@@ -86,6 +92,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Syska: legacy symbol library caused false positives until both versions indexed)
 
 ### Pattern: Contractor vs Designer Check Profiles
+- **Type:** Do
 - **Source:** Auld & White ISSUE-001 | 2026-01-25
 - **Applies when:** Onboarding a general contractor (as opposed to a design firm)
 - **Pattern:** Contractors review drawings they didn't produce. Their perspective is "will this pass inspection?" not "is this designed correctly?" Default check configurations optimized for design firms flag design choices that are technically valid but unusual — irrelevant to contractors. Contractors need inspection-failure risk checks: egress, fire-rated assemblies, electrical panel clearances, accessibility
@@ -93,6 +100,7 @@ This is the institutional memory of how AEC deployments work. Every resolved iss
 - **Confidence:** High (Auld & White: contractor profile created, adoption improved)
 
 ### Pattern: Discipline-Specific Standards Profiles
+- **Type:** Do
 - **Source:** GPD Group ISSUE-001 | 2026-02-12
 - **Applies when:** Multi-disciplinary firms
 - **Pattern:** Multi-disciplinary firms have a company-wide CAD standard, but each discipline has its own conventions within that standard. If you apply one standard across all disciplines, MEP layer naming gets flagged as non-compliant because it uses MEP-specific conventions that the structural standard doesn't recognize

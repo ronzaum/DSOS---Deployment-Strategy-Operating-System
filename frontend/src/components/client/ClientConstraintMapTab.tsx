@@ -33,7 +33,7 @@ export function ClientConstraintMapTab({ client }: { client: ClientApiResponse }
             {userMap.map((u: ConstraintMapUser, i: number) => (
               <div key={i} className="p-4 space-y-1">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-medium text-foreground">{u.userType || u.type}</h4>
+                  <h4 className="text-sm font-medium text-foreground">{u.userType}</h4>
                   <span className="font-mono text-xs text-muted-foreground">{u.count} users</span>
                 </div>
                 <div className="text-xs"><span className="text-muted-foreground">Pain:</span> <span className="text-foreground">{u.topPainPoint || u.painPoint}</span></div>
@@ -52,7 +52,7 @@ export function ClientConstraintMapTab({ client }: { client: ClientApiResponse }
               </tr></thead>
               <tbody>{userMap.map((u: ConstraintMapUser, i: number) => (
                 <tr key={i} className="border-b border-border last:border-0">
-                  <td className="px-5 py-3 text-foreground font-medium">{u.userType || u.type}</td>
+                  <td className="px-5 py-3 text-foreground font-medium">{u.userType}</td>
                   <td className="px-3 py-3 text-center font-mono text-muted-foreground">{u.count}</td>
                   <td className="px-3 py-3 text-muted-foreground">{u.topPainPoint || u.painPoint}</td>
                   <td className="px-3 py-3 text-muted-foreground">{u.adoptionSignal}</td>
@@ -65,25 +65,27 @@ export function ClientConstraintMapTab({ client }: { client: ClientApiResponse }
 
       {/* Solutions Audit */}
       {(solutionsAudit.frictionPoints || solutionsAudit.previousTools) && (
-        <div className="rounded-lg border border-border bg-card p-5 space-y-4">
-          <h3 className="text-sm font-semibold text-foreground">Solutions Audit</h3>
-          {solutionsAudit.previousTools && (
-            <div>
-              <span className="text-xs text-muted-foreground">Previous Tools:</span>
-              <p className="text-sm text-foreground mt-1">{solutionsAudit.previousTools}</p>
-            </div>
-          )}
-          {solutionsAudit.frictionPoints && (
-            <div className="space-y-2">
-              <span className="text-xs text-muted-foreground">Friction Points:</span>
-              {solutionsAudit.frictionPoints.map((fp: FrictionPoint, i: number) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span className={`text-[11px] font-mono px-2 py-0.5 rounded shrink-0 mt-0.5 ${severityClass[fp.severity] || "badge-minor"}`}>{fp.severity}</span>
-                  <span className="text-sm text-foreground">{fp.text}</span>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="rounded-lg border border-border bg-card">
+          <div className="px-5 py-4 border-b border-border"><h3 className="text-sm font-semibold text-foreground">Solutions Audit</h3></div>
+          <div className="p-5 space-y-4">
+            {solutionsAudit.previousTools && (
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Previous Tools</span>
+                <p className="text-sm text-foreground mt-1">{solutionsAudit.previousTools}</p>
+              </div>
+            )}
+            {solutionsAudit.frictionPoints && (
+              <div className="space-y-2">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Friction Points</span>
+                {solutionsAudit.frictionPoints.map((fp: FrictionPoint, i: number) => (
+                  <div key={i} className="flex items-start gap-2">
+                    <span className={`text-[11px] font-mono px-2 py-0.5 rounded shrink-0 mt-0.5 ${severityClass[fp.severity] || "badge-minor"}`}>{fp.severity}</span>
+                    <span className="text-sm text-foreground">{fp.text}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -99,7 +101,7 @@ export function ClientConstraintMapTab({ client }: { client: ClientApiResponse }
                     <h4 className="text-sm font-medium text-foreground">{p.need}</h4>
                     <span className={`text-[11px] font-mono px-2 py-1 rounded shrink-0 ${fitClass[p.fit] || "badge-minor"}`}>{p.fit}</span>
                   </div>
-                  <div className="text-xs"><span className="text-muted-foreground">Capability:</span> <span className="text-foreground">{p.structuredCapability || p.capability}</span></div>
+                  <div className="text-xs"><span className="text-muted-foreground">Capability:</span> <span className="text-foreground">{p.capability}</span></div>
                   <div className="text-xs"><span className="text-muted-foreground">Priority:</span> <span className="font-mono text-foreground">{p.priority}</span></div>
                 </div>
               ))}
@@ -116,7 +118,7 @@ export function ClientConstraintMapTab({ client }: { client: ClientApiResponse }
                 <tbody>{productMatch.map((p: ProductMatchEntry, i: number) => (
                   <tr key={i} className="border-b border-border last:border-0">
                     <td className="px-5 py-3 text-foreground">{p.need}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{p.structuredCapability || p.capability}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{p.capability}</td>
                     <td className="px-3 py-3"><span className={`text-[11px] font-mono px-2 py-1 rounded ${fitClass[p.fit] || "badge-minor"}`}>{p.fit}</span></td>
                     <td className="px-3 py-3 font-mono text-muted-foreground">{p.priority}</td>
                   </tr>

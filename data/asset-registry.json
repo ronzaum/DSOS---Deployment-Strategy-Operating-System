@@ -1,0 +1,193 @@
+[
+  {
+    "id": "1842664b-13e3-4b3d-bc8e-b1f553b54f91",
+    "type": "kickoff-deck",
+    "clientSlug": "syska_hennessy",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "status": "final",
+    "htmlPath": "generated/assets/1842664b-13e3-4b3d-bc8e-b1f553b54f91.html",
+    "pdfPath": "generated/assets/1842664b-13e3-4b3d-bc8e-b1f553b54f91.pdf",
+    "createdAt": "2026-03-10T14:37:37.889Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "8e5b0bf5-b777-43a0-be72-34dc9d0dd0c7",
+    "type": "kickoff-deck",
+    "clientSlug": "gpd_group",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "status": "final",
+    "htmlPath": "generated/assets/8e5b0bf5-b777-43a0-be72-34dc9d0dd0c7.html",
+    "pdfPath": "generated/assets/8e5b0bf5-b777-43a0-be72-34dc9d0dd0c7.pdf",
+    "createdAt": "2026-03-10T14:37:40.160Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "a5fb29c8-c568-4b49-abee-1c0f690afcf8",
+    "type": "feature-walkthrough",
+    "clientSlug": null,
+    "featureId": "2d-drawing-checks",
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "status": "final",
+    "htmlPath": "generated/assets/a5fb29c8-c568-4b49-abee-1c0f690afcf8.html",
+    "pdfPath": "generated/assets/a5fb29c8-c568-4b49-abee-1c0f690afcf8.pdf",
+    "createdAt": "2026-03-10T14:37:41.099Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "727dd005-b3b9-4986-acd3-3c8d95e91e36",
+    "type": "feature-walkthrough",
+    "clientSlug": null,
+    "featureId": "specs-sync",
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "status": "final",
+    "htmlPath": "generated/assets/727dd005-b3b9-4986-acd3-3c8d95e91e36.html",
+    "pdfPath": "generated/assets/727dd005-b3b9-4986-acd3-3c8d95e91e36.pdf",
+    "createdAt": "2026-03-10T14:37:42.279Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "021ffece-8f61-4e7e-83a5-88b64aead978",
+    "type": "progress-report",
+    "clientSlug": "syska_hennessy",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "portrait",
+    "status": "final",
+    "htmlPath": "generated/assets/021ffece-8f61-4e7e-83a5-88b64aead978.html",
+    "pdfPath": "generated/assets/021ffece-8f61-4e7e-83a5-88b64aead978.pdf",
+    "createdAt": "2026-03-10T14:37:43.470Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "b0b0ee6c-b94b-4dae-be97-355061485de1",
+    "type": "kickoff-deck",
+    "clientSlug": "gpd_group",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "portrait",
+    "colorMode": "white",
+    "density": "light",
+    "status": "draft",
+    "htmlPath": "generated/assets/b0b0ee6c-b94b-4dae-be97-355061485de1.html",
+    "pdfPath": null,
+    "createdAt": "2026-03-10T15:02:55.608Z",
+    "feedback": [
+      {
+        "text": "More detail please",
+        "at": "2026-03-10T15:02:55.640Z"
+      }
+    ],
+    "notes": null
+  },
+  {
+    "id": "3ebe870c-36e5-4e32-b5af-31a4f7a82f06",
+    "type": "investor-update",
+    "clientSlug": null,
+    "featureId": null,
+    "timeWindow": "1m",
+    "style": null,
+    "format": "landscape",
+    "colorMode": "white",
+    "density": "light",
+    "status": "draft",
+    "htmlPath": "generated/assets/3ebe870c-36e5-4e32-b5af-31a4f7a82f06.html",
+    "pdfPath": null,
+    "createdAt": "2026-03-10T15:06:34.386Z",
+    "feedback": [
+      {
+        "text": "last page should leave investors happy, dont end on risk",
+        "at": "2026-03-10T15:07:01.188Z"
+      },
+      {
+        "text": "last page should leave investors happy, dont end on risk, either change or add a new page with next steps and small wins",
+        "at": "2026-03-10T15:58:22.129Z"
+      },
+      {
+        "text": "last page should leave investors happy, dont end on risk, either change or add a new page with next steps and small wins",
+        "at": "2026-03-10T16:07:09.250Z"
+      },
+      {
+        "text": "last page should leave investors happy, dont end on risk, either change or add a new page with next steps and small wins",
+        "at": "2026-03-10T16:10:46.283Z"
+      },
+      {
+        "text": "last page should leave investors happy, dont end on risk, either change or add a new page with next steps and small wins",
+        "at": "2026-03-10T16:10:57.542Z"
+      }
+    ],
+    "notes": null
+  },
+  {
+    "id": "0171d35b-8e50-40c6-b27a-32308918cb92",
+    "type": "kickoff-deck",
+    "clientSlug": "sjb",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "colorMode": "black",
+    "density": "light",
+    "status": "draft",
+    "htmlPath": "generated/assets/0171d35b-8e50-40c6-b27a-32308918cb92.html",
+    "pdfPath": null,
+    "createdAt": "2026-03-10T15:54:11.061Z",
+    "feedback": [],
+    "notes": null
+  },
+  {
+    "id": "f3847265-8439-45bd-be3e-93d55d561450",
+    "type": "feature-walkthrough",
+    "clientSlug": "sjb",
+    "featureId": "doc-gen",
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "colorMode": "white",
+    "density": "light",
+    "status": "draft",
+    "htmlPath": "generated/assets/f3847265-8439-45bd-be3e-93d55d561450.html",
+    "pdfPath": null,
+    "createdAt": "2026-03-10T16:00:06.121Z",
+    "feedback": [
+      {
+        "text": "on page 2 you repeated the main sentence twice remove duplicate and change",
+        "at": "2026-03-10T16:35:08.312Z"
+      }
+    ],
+    "notes": null
+  },
+  {
+    "id": "a676e235-addc-4391-9cb1-b90cf9ee38e7",
+    "type": "kickoff-deck",
+    "clientSlug": "4creeks",
+    "featureId": null,
+    "timeWindow": null,
+    "style": null,
+    "format": "landscape",
+    "colorMode": "black",
+    "density": "dense",
+    "status": "draft",
+    "htmlPath": "generated/assets/a676e235-addc-4391-9cb1-b90cf9ee38e7.html",
+    "pdfPath": null,
+    "createdAt": "2026-03-10T21:14:08.974Z",
+    "feedback": [],
+    "notes": null
+  }
+]

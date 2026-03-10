@@ -27,7 +27,7 @@
 - **Months in:** 0.3 (just started)
 - **Renewal date:** 2027-03-01
 - **Economic buyer:** Adam Haddow, Director
-- **Success criteria:** Successful remote setup across timezone difference; demonstrate value for architectural (not MEP) QA/QC within 3 months; Australian building code coverage (NCC)
+- **Success criteria:** Remote setup success; architectural QA/QC value in 3 mo; NCC coverage
 - **Expansion potential:** $200K if expanded across both studios and all project teams. International expansion reference case for Asia-Pacific market
 
 ## Deployment State
@@ -101,13 +101,13 @@
 - Document generation: DA submission package drafting (if available)
 
 ### Risk Register
-| Risk | Likelihood | Impact | Mitigation | Status |
-|------|-----------|--------|-----------|--------|
-| NCC code coverage not ready — product built on US codes (NEC, ASHRAE, IBC) | High | Critical | Working with product team on NCC Volume 1 mapping. This is a product investment, not just configuration | Active — BLOCKING |
-| Timezone difficulty — 16-hour difference between Melbourne and NYC | Medium | Medium | Established overlap window (8am AEST / 5pm EST). Async communication via Slack for day-to-day | Active |
-| Architecture QA/QC is different from MEP QA/QC — product may not be optimized | Medium | High | Architecture checks focus on spatial compliance, egress, fire rating — different from electrical/mechanical code checks. Product team scoping architecture-specific check types | Active |
-| Remote deployment misses architectural workflow nuances | Medium | Medium | Emily Wombwell providing detailed workflow documentation. Requesting screen recordings of their current QA process | Active |
-| Australian regulatory environment unfamiliar to deployment team | High | Medium | Research NCC Volume 1 structure. Identify key compliance areas: fire safety, accessibility, egress, energy efficiency. Build knowledge before configuration | Active |
+| Date Logged | Risk | Likelihood | Impact | Mitigation | Status |
+|-------------|------|-----------|--------|-----------|--------|
+| 2026-02-15 | NCC code coverage not ready — product built on US codes (NEC, ASHRAE, IBC) | High | Critical | Working with product team on NCC Volume 1 mapping. This is a product investment, not just configuration | Active — BLOCKING |
+| 2026-02-15 | Timezone difficulty — 16-hour difference between Melbourne and NYC | Medium | Medium | Established overlap window (8am AEST / 5pm EST). Async communication via Slack for day-to-day | Active |
+| 2026-02-18 | Architecture QA/QC is different from MEP QA/QC — product may not be optimized | Medium | High | Architecture checks focus on spatial compliance, egress, fire rating — different from electrical/mechanical code checks. Product team scoping architecture-specific check types | Active |
+| 2026-02-18 | Remote deployment misses architectural workflow nuances | Medium | Medium | Emily Wombwell providing detailed workflow documentation. Requesting screen recordings of their current QA process | Active |
+| 2026-02-20 | Australian regulatory environment unfamiliar to deployment team | High | Medium | Research NCC Volume 1 structure. Identify key compliance areas: fire safety, accessibility, egress, energy efficiency. Build knowledge before configuration | Active |
 
 ## Issue Log
 

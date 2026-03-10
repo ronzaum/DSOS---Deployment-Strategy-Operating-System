@@ -36,7 +36,6 @@ export interface ClientStakeholder {
   priority: string;
   trustLevel: string | number;
   communicationStyle?: string;
-  commStyle?: string;
   notes?: string;
 }
 
@@ -48,7 +47,6 @@ export interface FrictionPoint {
 
 export interface ConstraintMapUser {
   userType?: string;
-  type?: string;
   count: number | string;
   topPainPoint?: string;
   painPoint?: string;
@@ -57,7 +55,6 @@ export interface ConstraintMapUser {
 
 export interface ProductMatchEntry {
   need: string;
-  structuredCapability?: string;
   capability?: string;
   fit: string;
   priority: string;
@@ -75,17 +72,16 @@ export interface ClientConstraintMap {
 }
 
 export interface DeploymentPhase {
-  name?: string;
   phase?: string;
   status: string;
   timeline?: string;
   duration?: string;
   startDate?: string;
-  items?: string[];
   features?: string[];
 }
 
 export interface DeploymentRisk {
+  dateLogged?: string;
   risk: string;
   likelihood: string;
   impact: string;
@@ -95,19 +91,15 @@ export interface DeploymentRisk {
 
 export interface ClientDeploymentPlan {
   method: { name: string; rationale: string } | string;
-  rationale?: string;
   phases: DeploymentPhase[];
   riskRegister?: DeploymentRisk[];
-  risks?: DeploymentRisk[];
 }
 
 export interface ClientDeploymentState {
   stage?: string;
-  phase?: string;
   featuresLive?: string;
   users?: string;
   adoptionPercent?: number | null;
-  adoption?: number | null;
   baselineImprovement?: string;
   featuresInPhase2?: string;
 }

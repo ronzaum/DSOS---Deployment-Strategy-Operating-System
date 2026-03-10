@@ -16,7 +16,7 @@ interface InspectionType {
   description?: string;
   keyFields?: string[];
   instruments?: string[];
-  commonDefects?: any[];
+  commonDefects?: (string | Record<string, unknown>)[];
   deploymentNotes?: string[];
 }
 
@@ -127,9 +127,9 @@ export function InspectionCycleSection({ data, searchQuery }: InspectionCycleSec
                   <div className="space-y-1.5">
                     <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Key Data Fields</h5>
                     <div className="flex flex-wrap gap-1.5">
-                      {currentType.keyFields.map((field, i) => (
+                      {currentType.keyFields.map((field) => (
                         <span
-                          key={i}
+                          key={field}
                           className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border"
                         >
                           {field}
@@ -143,8 +143,8 @@ export function InspectionCycleSection({ data, searchQuery }: InspectionCycleSec
                   <div className="space-y-1.5">
                     <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Instruments</h5>
                     <ul className="text-sm text-muted-foreground space-y-0.5">
-                      {currentType.instruments.map((inst, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
+                      {currentType.instruments.map((inst) => (
+                        <li key={inst} className="flex items-start gap-1.5">
                           <span className="text-muted-foreground/60 mt-0.5">·</span>
                           {inst}
                         </li>
@@ -157,8 +157,8 @@ export function InspectionCycleSection({ data, searchQuery }: InspectionCycleSec
                   <div className="space-y-1.5">
                     <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Common Defects</h5>
                     <div className="text-xs text-muted-foreground space-y-1">
-                      {currentType.commonDefects.slice(0, 5).map((defect: any, i: number) => (
-                        <div key={i} className="flex gap-2 py-1 border-b border-border/50 last:border-0">
+                      {currentType.commonDefects.slice(0, 5).map((defect: string | Record<string, unknown>, i: number) => (
+                        <div key={`defect-${i}-${typeof defect === "string" ? defect.slice(0, 20) : Object.keys(defect)[0]}`} className="flex gap-2 py-1 border-b border-border/50 last:border-0">
                           {typeof defect === "string" ? (
                             <span>{defect}</span>
                           ) : (
@@ -178,8 +178,8 @@ export function InspectionCycleSection({ data, searchQuery }: InspectionCycleSec
                   <div className="space-y-1.5">
                     <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Deployment Notes</h5>
                     <ul className="text-sm text-muted-foreground space-y-1">
-                      {currentType.deploymentNotes.map((note, i) => (
-                        <li key={i} className="flex items-start gap-2">
+                      {currentType.deploymentNotes.map((note) => (
+                        <li key={note} className="flex items-start gap-2">
                           <span className="text-primary mt-0.5 shrink-0">+</span>
                           {note}
                         </li>

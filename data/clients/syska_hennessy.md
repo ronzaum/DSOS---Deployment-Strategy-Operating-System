@@ -24,13 +24,13 @@
 - **Months in:** 5
 - **Renewal date:** 2026-10-01
 - **Economic buyer:** Robert Ioanna, Executive Principal & CTO
-- **Success criteria:** 60% adoption across pilot engineering teams within 6 months; measurable reduction in drawing review turnaround time; zero critical code violations missed in QA/QC-checked drawings
+- **Success criteria:** 60% adoption in 6 mo; reduce review turnaround; zero missed violations
 - **Expansion potential:** $450K+ if scaled across all US offices and expanded to 3D Revit QC + document generation
 
 ## Deployment State
 - **Stage:** Active Deployment
 - **Phase:** Phase 2 — Cross-Discipline Expansion
-- **Features live:** 2D drawing checks (electrical plans), code compliance (NEC Article 250, NEC Article 430, ASHRAE ventilation), standards enforcement (firm-specific Syska drawing standards)
+- **Features live:** 3 features — 2D checks, code compliance, standards enforcement
 - **Features in Phase 2:** 2D drawing checks (mechanical plans), cross-discipline review (MEP coordination), 3D Revit QC (pilot with 2 project teams)
 - **Features planned (Phase 3):** Document generation & report QA, Specs Sync, full cross-discipline deployment across all MEP trades
 - **Users:** 28 engineers (22 active weekly), 4 QA leads (all active), 2 innovation program coordinators
@@ -101,12 +101,12 @@
 - Expansion business case for multi-office deployment
 
 ### Risk Register
-| Risk | Likelihood | Impact | Mitigation | Status |
-|------|-----------|--------|-----------|--------|
-| Cross-discipline false positives | High | Medium | Tuning coordination rules with QA leads. Weekly false positive review sessions | Active |
-| 3D Revit QC not mature enough for production | Medium | Medium | Positioned as pilot, not production. Clear expectations with users | Active |
-| Champion dependency (Robert Ioanna) | Low | High | Building relationships with QA leads as secondary champions. Innovation coordinators also invested | Monitoring |
-| Mechanical team slower adoption than electrical | Medium | Low | Mechanical checks less mature — managing expectations. Electrical success creates pull | Active |
+| Date Logged | Risk | Likelihood | Impact | Mitigation | Status |
+|-------------|------|-----------|--------|-----------|--------|
+| 2025-11-15 | Cross-discipline false positives | High | Medium | Tuning coordination rules with QA leads. Weekly false positive review sessions | Active |
+| 2025-12-02 | 3D Revit QC not mature enough for production | Medium | Medium | Positioned as pilot, not production. Clear expectations with users | Active |
+| 2025-10-20 | Champion dependency (Robert Ioanna) | Low | High | Building relationships with QA leads as secondary champions. Innovation coordinators also invested | Monitoring |
+| 2026-01-08 | Mechanical team slower adoption than electrical | Medium | Low | Mechanical checks less mature — managing expectations. Electrical success creates pull | Active |
 
 ## Issue Log
 

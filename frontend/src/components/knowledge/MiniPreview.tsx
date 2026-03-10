@@ -2,7 +2,7 @@ import { BookOpen, HelpCircle, Zap } from "lucide-react";
 
 interface MiniPreviewProps {
   sectionId: string;
-  data: any;
+  data: Record<string, unknown>;
 }
 
 /**
@@ -14,19 +14,23 @@ interface MiniPreviewProps {
 export function MiniPreview({ sectionId, data }: MiniPreviewProps) {
   switch (sectionId) {
     case "structured-product":
-      return <StatBadge icon={<Zap className="h-3.5 w-3.5" />} label="6 capabilities" />;
+      return <StatBadge icon={<Zap className="h-3.5 w-3.5" />} label={getCapabilityCount(data)} />;
     case "building-codes":
     case "regulatory-standards":
-      return <StatBadge icon={<BookOpen className="h-3.5 w-3.5" />} label="3 code sets" />;
+      return <StatBadge icon={<BookOpen className="h-3.5 w-3.5" />} label={getStandardCount(data)} />;
     case "qaqc-workflows":
     case "inspection-cycle":
       return <FlowPreview />;
     case "aec-domain":
+    case "client-types":
+      return <OrgPreview />;
     case "stakeholders":
+    case "stakeholder-personas":
       return <OrgPreview />;
     case "report-structure":
       return <StackPreview />;
     case "success-questions":
+    case "deployment-questions":
       return <StatBadge icon={<HelpCircle className="h-3.5 w-3.5" />} label={getQuestionCount(data)} />;
     default:
       return null;
@@ -103,8 +107,24 @@ function StatBadge({ icon, label }: { icon: React.ReactNode; label: string }) {
 }
 
 /** Count total questions across all groups */
-function getQuestionCount(data: any): string {
+function getQuestionCount(data: Record<string, unknown> | unknown[]): string {
   if (!Array.isArray(data)) return "30 questions";
-  const total = data.reduce((sum: number, group: any) => sum + (group.questions?.length || 0), 0);
+  const total = data.reduce((sum: number, group: Record<string, unknown>) => sum + ((group.questions as unknown[] | undefined)?.length || 0), 0);
   return `${total} questions`;
+}
+
+/** Count capabilities from product data */
+function getCapabilityCount(data: Record<string, unknown>): string {
+  if (data?.capabilities && Array.isArray(data.capabilities)) {
+    return `${data.capabilities.length} capabilities`;
+  }
+  return "7 capabilities";
+}
+
+/** Count standards from building codes data */
+function getStandardCount(data: Record<string, unknown> | unknown[]): string {
+  if (Array.isArray(data)) {
+    return `${data.length} code sets`;
+  }
+  return "8 code sets";
 }

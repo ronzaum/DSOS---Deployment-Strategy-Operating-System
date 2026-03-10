@@ -5,7 +5,7 @@ import { ExampleBox } from "../ExampleBox";
 interface StandardDetail {
   heading: string;
   type: "table" | "bullets" | "prose";
-  data: any;
+  data: Record<string, unknown> | Record<string, unknown>[];
 }
 
 interface Standard {
@@ -106,14 +106,14 @@ export function RegulatoryStandardsSection({ data, searchQuery }: RegulatoryStan
             )}
 
             {/* Render detail subsections */}
-            {selected.details.slice(0, 4).map((detail, i) => (
-              <div key={i} className="space-y-1.5">
+            {selected.details.slice(0, 4).map((detail) => (
+              <div key={detail.heading} className="space-y-1.5">
                 <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">
                   {detail.heading}
                 </h5>
                 {detail.type === "table" && Array.isArray(detail.data) && (
                   <div className="text-xs text-muted-foreground space-y-0.5">
-                    {detail.data.slice(0, 6).map((row: any, j: number) => (
+                    {detail.data.slice(0, 6).map((row: Record<string, unknown>, j: number) => (
                       <div key={j} className="flex gap-2">
                         {Object.entries(row).map(([key, val]) => (
                           <span key={key}>
@@ -168,9 +168,9 @@ export function RegulatoryStandardsSection({ data, searchQuery }: RegulatoryStan
                 <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">
                   Report Excerpt
                 </h5>
-                {selected.reportExcerpts.map((excerpt, i) => (
+                {selected.reportExcerpts.map((excerpt) => (
                   <pre
-                    key={i}
+                    key={excerpt.slice(0, 50)}
                     className="text-xs text-muted-foreground bg-secondary/50 rounded-md p-3 overflow-x-auto whitespace-pre-wrap font-mono leading-relaxed"
                   >
                     {excerpt}

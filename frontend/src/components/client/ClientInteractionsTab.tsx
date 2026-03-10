@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Phone, Mail, Wrench, MapPin, FileText, Flag, AlertCircle, GitBranch, Plus, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import type { ClientApiResponse, ClientInteraction } from "@/types/client";
 
 /** Map interaction source types to icons */
@@ -54,8 +55,8 @@ export function ClientInteractionsTab({ client }: { client: ClientApiResponse })
       setShowModal(false);
       setFormData({ date: new Date().toISOString().split("T")[0], source: "Call", summary: "" });
       // Data will auto-refresh via file watcher + react-query refetch
-    } catch (err) {
-      console.error("Failed to add interaction:", err);
+    } catch {
+      toast.error("Failed to add interaction");
     }
     setSaving(false);
   };

@@ -23,7 +23,9 @@ const {
  */
 function parseClientFile(content, filename) {
   const name = extractTitle(content) || filename.replace('.md', '');
-  const slug = toSlug(name);
+  // Derive slug from filename, not title — filenames are the canonical slugs
+  // (e.g. syska_hennessy.md → syska_hennessy, not syska_hennessy_group from title)
+  const slug = filename.replace('.md', '');
   const sections = splitSections(content, 2);
 
   return {
@@ -174,6 +176,7 @@ function parseDeploymentPlan(content) {
   let method = null;
   const phases = [];
   let riskRegister = [];
+  const actionPlans = [];
 
   for (const [heading, body] of subsections) {
     if (heading.startsWith('Method:') || heading.startsWith('Method ')) {
@@ -185,19 +188,40 @@ function parseDeploymentPlan(content) {
       };
     } else if (heading.startsWith('Phase')) {
       const phaseInfo = parsePhaseHeading(heading);
-      // Parse bullet items (lines starting with -)
-      const items = body
+      // Parse bullet features (lines starting with -)
+      const features = body
         .split('\n')
         .filter(line => line.trim().startsWith('-'))
         .map(line => line.trim().replace(/^-\s+/, ''));
 
-      phases.push({ ...phaseInfo, items });
+      phases.push({ ...phaseInfo, features });
     } else if (heading === 'Risk Register') {
       riskRegister = parseTable(body);
+    } else if (heading.startsWith('Action Plan')) {
+      // New format: "Action Plan — 2026-03-10T14:32 | Status: Open | Deadline: 2026-03-17"
+      // Old format: "Action Plan — 2026-03-10" (backward compat)
+      const newFmt = heading.match(
+        /^Action Plan\s*—\s*(.+?)\s*\|\s*Status:\s*(\w[\w ]*\w)\s*\|\s*Deadline:\s*(.*)$/
+      );
+      const oldFmt = heading.match(/^Action Plan\s*—\s*(.+)$/);
+
+      let date = '';
+      let status = 'Open';
+      let deadline = '';
+
+      if (newFmt) {
+        date = newFmt[1].trim();
+        status = newFmt[2].trim();
+        deadline = newFmt[3].trim();
+      } else if (oldFmt) {
+        date = oldFmt[1].trim();
+      }
+
+      actionPlans.push({ date, status, deadline, body: body.trim() });
     }
   }
 
-  return { method, phases, riskRegister };
+  return { method, phases, riskRegister, actionPlans };
 }
 
 function parseIssueLog(content) {

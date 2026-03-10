@@ -65,6 +65,7 @@ function parseDeploymentPatterns(content) {
 
     patterns.push({
       name: nameMatch ? nameMatch[1].trim() : heading,
+      type: fields.type || 'Do',
       source: fields.source || '',
       appliesWhen: fields.appliesWhen || '',
       pattern: fields.pattern || '',
@@ -152,6 +153,7 @@ function parseResolutionPatterns(content) {
 
       allPatterns.push({
         name: heading,
+        type: fields.type || 'Do',
         category,
         source: fields.source || '',
         issueCategory: fields.category || '',

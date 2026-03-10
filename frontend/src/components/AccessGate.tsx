@@ -1,22 +1,46 @@
-import { useState, type ReactNode, type FormEvent } from "react";
+import { useState, useEffect, useRef, type ReactNode, type FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 
 const STORAGE_KEY = "dsos-access";
-const ACCESS_CODE = "complianceismypassion";
+const ACCESS_CODE = import.meta.env.VITE_ACCESS_CODE || "complianceismypassion";
 
 export function AccessGate({ children }: { children: ReactNode }) {
-  const [granted, setGranted] = useState(
-    () => sessionStorage.getItem(STORAGE_KEY) === "true"
-  );
+  const { loginAs } = useAuth();
+  const hadAccess = sessionStorage.getItem(STORAGE_KEY) === "true";
+  const [granted, setGranted] = useState(hadAccess);
   const [value, setValue] = useState("");
   const [error, setError] = useState(false);
 
+  // On refresh, sessionStorage says "granted" but no token exists yet.
+  // Authenticate as ds before rendering children so RBAC allows all routes.
+  const reUpgraded = useRef(false);
+  const [upgrading, setUpgrading] = useState(hadAccess);
+  useEffect(() => {
+    if (hadAccess && !reUpgraded.current) {
+      reUpgraded.current = true;
+      loginAs("DS", "ds").then(() => setUpgrading(false));
+    } else {
+      setUpgrading(false);
+    }
+  }, [hadAccess, loginAs]);
+
+  if (upgrading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-primary">
+        <div className="text-white/60 text-sm font-mono animate-pulse">Loading DS-OS…</div>
+      </div>
+    );
+  }
+
   if (granted) return <>{children}</>;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (value === ACCESS_CODE) {
+      // Authenticate as ds role on successful access code entry
+      await loginAs("DS", "ds");
       sessionStorage.setItem(STORAGE_KEY, "true");
       setGranted(true);
     } else {

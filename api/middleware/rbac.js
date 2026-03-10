@@ -9,24 +9,30 @@
 const { endpointAccess, routeMap, clientFieldVisibility } = require('../config/roles');
 
 /**
+ * Pre-compile routeMap entries into regex matchers.
+ * Express-style :param segments become [^/]+ capture groups.
+ * This lets RBAC resolve parameterised routes (e.g. /api/assets/:id/html)
+ * at app-level middleware where req.route is not yet available.
+ */
+const compiledRoutes = Object.entries(routeMap).map(([pattern, key]) => {
+  const [method, routePath] = pattern.split(' ', 2);
+  // Convert :param segments to regex, anchor start and end
+  const regexStr = '^' + routePath.replace(/:[^/]+/g, '[^/]+') + '$';
+  return { method, regex: new RegExp(regexStr), key };
+});
+
+/**
  * Build the endpoint key for a given request.
- * Matches the request method + route path against the routeMap.
- * Falls back to method + path for unrecognised routes.
+ * Tries exact match first, then falls back to compiled regex patterns.
  */
 function resolveEndpointKey(req) {
   // Try exact match first (e.g. "GET /api/overview")
   const exact = `${req.method} ${req.path}`;
   if (routeMap[exact]) return routeMap[exact];
 
-  // Try parameterised match (e.g. /api/clients/bureau_veritas → client_detail)
-  if (req.method === 'GET' && req.route?.path === '/api/clients/:slug') {
-    return 'client_detail';
-  }
-
-  // Fallback: match against route pattern if Express resolved it
-  if (req.route) {
-    const pattern = `${req.method} ${req.route.path}`;
-    if (routeMap[pattern]) return routeMap[pattern];
+  // Match against compiled route patterns (handles :param segments)
+  for (const { method, regex, key } of compiledRoutes) {
+    if (req.method === method && regex.test(req.path)) return key;
   }
 
   return null;
@@ -40,11 +46,21 @@ function rbacMiddleware(req, res, next) {
   // Unauthenticated requests (public routes) pass through — auth.js handles gating.
   if (!req.user) return next();
 
+  // Preview-scoped tokens can only access asset_html and asset_pdf endpoints.
+  // The route handler itself verifies the assetId matches.
+  if (req.user.scope === 'preview') {
+    const endpointKey = resolveEndpointKey(req);
+    if (endpointKey === 'asset_html' || endpointKey === 'asset_pdf') return next();
+    return res.status(403).json({ error: 'Preview tokens can only access asset preview endpoints.' });
+  }
+
   const role = req.user.role;
   const endpointKey = resolveEndpointKey(req);
 
-  // If we can't map the route, allow it (don't block unknown routes)
-  if (!endpointKey) return next();
+  // Deny-by-default: unmapped routes are blocked, not passed through
+  if (!endpointKey) {
+    return res.status(403).json({ error: 'Access denied.' });
+  }
 
   const allowed = endpointAccess[role] || [];
   if (!allowed.includes(endpointKey)) {

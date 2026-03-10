@@ -18,7 +18,7 @@ export function ExampleBox({ examples, title }: ExampleBoxProps) {
         </h6>
       )}
       {examples.map((example, i) => (
-        <p key={i} className="text-xs text-muted-foreground leading-relaxed">
+        <p key={`${example.slice(0, 40)}-${i}`} className="text-xs text-muted-foreground leading-relaxed">
           {example}
         </p>
       ))}

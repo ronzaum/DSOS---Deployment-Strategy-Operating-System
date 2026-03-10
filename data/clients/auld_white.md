@@ -25,13 +25,13 @@
 - **Months in:** 3
 - **Renewal date:** 2026-12-15
 - **Economic buyer:** Nathaniel T. Marty, CEO
-- **Success criteria:** Reduce drawing review time for received documents by 30%; catch code compliance issues before RFI generation; zero missed critical issues on reviewed drawing sets
+- **Success criteria:** 30% review time reduction; catch issues pre-RFI; zero missed criticals
 - **Expansion potential:** $120K if expanded to estimating integration and multi-project deployment across all active jobs
 
 ## Deployment State
 - **Stage:** Active Deployment
 - **Phase:** Phase 1 — Contractor Drawing Review
-- **Features live:** 2D drawing checks (reviewing received drawings from design teams), code compliance (IBC egress, NEC electrical basics)
+- **Features live:** 2 features — 2D checks (received drawings), code compliance
 - **Features in Phase 1 (remaining):** Standards enforcement (AWC internal review standards), cross-referencing (spec vs drawing consistency)
 - **Features planned (Phase 2):** Document generation (RFI drafting assistance), cross-discipline review (coordinating received MEP + structural + architectural sets)
 - **Users:** 8 project managers (5 active weekly), 3 estimators (2 active), 2 QA reviewers (both active)
@@ -89,12 +89,47 @@
 - Target: All active projects flowing through platform
 
 ### Risk Register
-| Risk | Likelihood | Impact | Mitigation | Status |
-|------|-----------|--------|-----------|--------|
-| PM adoption resistance (prefer Bluebeam workflow) | Medium | Medium | Position as complement to Bluebeam, not replacement. Code checks are additive | Active |
-| Limited code coverage for contractor needs (IBC vs NEC focus) | Medium | Low | Contractor needs are narrower — egress, fire safety, accessibility are the priorities | Monitoring |
-| Remote deployment misses workflow nuances | Low | Medium | QA reviewers are tech-savvy and provide detailed feedback. Weekly video calls | Monitoring |
-| Budget sensitivity — CEO watching ROI closely | Medium | High | Building RFI-prevention ROI case: each RFI avoided = $2-5K saved. Track and report | Active |
+| Date Logged | Risk | Likelihood | Impact | Mitigation | Status |
+|-------------|------|-----------|--------|-----------|--------|
+| 2025-12-10 | PM adoption resistance (prefer Bluebeam workflow) | Medium | Medium | Position as complement to Bluebeam, not replacement. Code checks are additive | Active |
+| 2025-12-10 | Limited code coverage for contractor needs (IBC vs NEC focus) | Medium | Low | Contractor needs are narrower — egress, fire safety, accessibility are the priorities | Monitoring |
+| 2025-12-15 | Remote deployment misses workflow nuances | Low | Medium | QA reviewers are tech-savvy and provide detailed feedback. Weekly video calls | Monitoring |
+| 2025-12-20 | Budget sensitivity — CEO watching ROI closely | Medium | High | Building RFI-prevention ROI case: each RFI avoided = $2-5K saved. Track and report | Active |
+| 2026-02-28 | Adoption for QA/QA checking is dropping keep an eye on Electrical team | Medium | Low | To be determined | Active |
+
+### Action Plan — 2026-03-10T10:34 | Status: Open | Deadline: 2026-03-17
+## Action Plan — auld_white | QA/QC Adoption Drop (Electrical Team)
+
+---
+
+### 1. Recommended Response
+
+Schedule a focused check-in with the Electrical team lead this week to diagnose the drop — distinguish between false positive fatigue, workflow friction, or competence-threat resistance before intervening. Do not wait for adoption metrics to worsen further; the Electrical team is the canary here and early intervention is cheaper than recovery. Run a quick audit of their dismissed items and flag rate to identify which pattern is driving disengagement.
+
+---
+
+### 2. Matched Resolution Pattern
+
+**Primary match: False Positive Fatigue** *(Syska Hennessy ISSUE-001 + GPD Group ISSUE-001)*
+Electrical engineers are a high-confidence match for this pattern — deep code knowledge means they'll quickly lose trust if the tool flags noise. Check whether their false positive rate is approaching or above the 20–25% threshold. If so, initiate weekly false positive review sessions with their QA lead and use dismissed items as training data to drive toward <10%.
+
+**Secondary match: Engineers Resist AI Review** *(Syska Hennessy ISSUE-003)*
+If the team has senior engineers (10+ years), reframe the tool from "checking your work" to "catching what slips through at 2 AM." Ensure the Dismiss button is visible and reinforce that dismissals train the AI to their judgment — this recovers trust within ~2 weeks per prior resolution.
+
+---
+
+### 3. Draft Comms
+
+**Subject: Quick check-in — QA tool usage on Electrical**
+
+Hi [Electrical Team Lead / PM name],
+
+I wanted to connect briefly this week. We've noticed QA/QC tool usage has dipped on the Electrical side and want to get ahead of it before it becomes a habit.
+
+A 15-minute call would help us understand what's getting in the way — whether it's the types of flags coming through, workflow fit, or something else entirely. No agenda beyond listening and making sure the tool is actually working for your team, not against them.
+
+**Suggested call agenda (15 min):**
+1. How has the tool fit into day-to-day review? What's friction-y? *(5 min)*
 
 ## Issue Log
 

@@ -41,6 +41,10 @@
     --checking: 217 91% 60%;
     --checking-foreground: 0 0% 100%;
 
+    /* Playbook — superman blue identity */
+    --playbook: 217 90% 56%;
+    --playbook-foreground: 0 0% 100%;
+
     --border: 120 5% 90%;
     --input: 120 5% 90%;
     --ring: 120 16% 46%;
@@ -55,6 +59,9 @@
     --sidebar-accent-foreground: 0 0% 9%;
     --sidebar-border: 120 5% 90%;
     --sidebar-ring: 120 16% 46%;
+
+    /* Muted sage green for week-at-a-glance boxes */
+    --sage-glance: 140 15% 92%;
   }
 
   .dark {
@@ -92,6 +99,10 @@
     --checking: 217 91% 60%;
     --checking-foreground: 0 0% 100%;
 
+    /* Playbook — superman blue identity (brighter in dark mode) */
+    --playbook: 217 90% 62%;
+    --playbook-foreground: 0 0% 100%;
+
     --border: 120 3% 10%;
     --input: 120 3% 10%;
     --ring: 120 16% 65%;
@@ -104,6 +115,9 @@
     --sidebar-accent-foreground: 0 0% 90%;
     --sidebar-border: 120 3% 10%;
     --sidebar-ring: 120 16% 65%;
+
+    /* Muted sage green for week-at-a-glance boxes */
+    --sage-glance: 140 12% 12%;
   }
 }
 
@@ -237,6 +251,30 @@
   color: hsl(var(--muted-foreground));
   border-color: hsl(var(--border));
   white-space: nowrap;
+}
+
+/* Playbook badge — superman blue */
+.badge-playbook {
+  @apply border;
+  background: hsl(var(--playbook) / 0.15);
+  color: hsl(var(--playbook));
+  border-color: hsl(var(--playbook) / 0.3);
+  white-space: nowrap;
+}
+
+/* Playbook callout cards — blue border + subtle blue bg, with do/don't accent */
+.playbook-callout-positive {
+  @apply border rounded-md;
+  border-color: hsl(var(--playbook) / 0.4);
+  background: hsl(var(--playbook) / 0.06);
+  border-left: 3px solid hsl(var(--success));
+}
+
+.playbook-callout-negative {
+  @apply border rounded-md;
+  border-color: hsl(var(--playbook) / 0.4);
+  background: hsl(var(--playbook) / 0.06);
+  border-left: 3px solid hsl(var(--destructive));
 }
 
 /* Access gate — dotted grid overlay */

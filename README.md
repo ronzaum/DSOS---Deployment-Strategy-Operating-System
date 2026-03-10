@@ -153,7 +153,7 @@ an engineer, a note from a site visit. `/intake` parses and tags each item:
 The raw signal is always preserved alongside the structured output. Nothing is lost.
 
 `/intake-push` runs when signals have accumulated. It produces:
-1. A product brief (for Issy/COO) — prioritised feature recommendations with client context
+1. A product brief (for the COO/product lead) — prioritised feature recommendations with client context
 2. Linear issues (for the engineering team) — structured tickets with full traceability back
    to the original client signal
 

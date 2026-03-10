@@ -17,11 +17,11 @@ interface HeroMetrics {
 interface ProductData {
   description: string;
   capabilities: Capability[];
-  metrics: any[];
+  metrics: Record<string, unknown>[];
   revenue: string;
-  companyFacts: any[];
+  companyFacts: Record<string, unknown>[];
   moat: string;
-  competitors: any[];
+  competitors: Record<string, unknown>[];
   coreTension: string;
   heroMetrics?: HeroMetrics | null;
 }
@@ -123,12 +123,12 @@ export function ProductSection({ data, searchQuery }: ProductSectionProps) {
             <div className="border-t border-border p-4 space-y-2">
               <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Key Metrics</h5>
               <div className="grid grid-cols-2 gap-2">
-                {data.metrics.slice(0, 4).map((metric: any, i: number) => {
+                {data.metrics.slice(0, 4).map((metric: Record<string, unknown>, i: number) => {
                   const entries = Object.entries(metric);
                   const label = entries[0] ? String(entries[0][1]) : "";
                   const value = entries[1] ? String(entries[1][1]) : "";
                   return (
-                    <div key={i} className="text-xs">
+                    <div key={`metric-${label || i}`} className="text-xs">
                       <div className="text-muted-foreground/60 truncate">{label}</div>
                       <div className="text-foreground font-medium">{value}</div>
                     </div>
@@ -158,8 +158,8 @@ export function ProductSection({ data, searchQuery }: ProductSectionProps) {
                 <div className="space-y-1.5">
                   <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Features</h5>
                   <ul className="text-sm text-muted-foreground space-y-1.5">
-                    {selected.features.map((feature, i) => (
-                      <li key={i} className="flex items-start gap-2">
+                    {selected.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2">
                         <span className="text-primary mt-0.5 shrink-0">+</span>
                         {feature}
                       </li>
@@ -175,10 +175,10 @@ export function ProductSection({ data, searchQuery }: ProductSectionProps) {
                     Competitive Landscape
                   </h5>
                   <div className="text-xs text-muted-foreground space-y-1">
-                    {data.competitors.slice(0, 4).map((comp: any, i: number) => {
+                    {data.competitors.slice(0, 4).map((comp: Record<string, unknown>, i: number) => {
                       const entries = Object.entries(comp);
                       return (
-                        <div key={i} className="flex gap-3 py-1 border-b border-border/30 last:border-0">
+                        <div key={`comp-${entries[0] ? String(entries[0][1]) : i}`} className="flex gap-3 py-1 border-b border-border/30 last:border-0">
                           {entries.map(([key, val]) => (
                             <span key={key}>
                               <span className="text-muted-foreground/50">{key}:</span> {String(val)}

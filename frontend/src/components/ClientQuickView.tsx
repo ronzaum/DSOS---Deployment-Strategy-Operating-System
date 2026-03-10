@@ -66,9 +66,9 @@ export function ClientQuickView({ slug, onClose, onNavigate }: ClientQuickViewPr
 
   // Derive quick-view data from the API client response
   const name = client?.name || slug;
-  const stage = client?.deploymentState?.stage || client?.deploymentState?.phase || "—";
+  const stage = client?.deploymentState?.stage || "—";
   const health = client?.health || "green";
-  const adoption = client?.deploymentState?.adoptionPercent ?? client?.deploymentState?.adoption ?? null;
+  const adoption = client?.deploymentState?.adoptionPercent ?? null;
   const users = client?.deploymentState?.users || "—";
   const contract = client?.commercial?.contractValue || "—";
 

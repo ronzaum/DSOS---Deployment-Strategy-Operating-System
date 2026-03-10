@@ -51,7 +51,7 @@ export interface ClientData {
     role: string;
     priority: string;
     trustLevel: number;
-    commStyle: string;
+    communicationStyle: string;
     notes: string;
   }[];
 }
@@ -131,10 +131,10 @@ export const clientsData: Record<string, ClientData> = {
       { date: "Jan 15, 2026", source: "Call", summary: "Milestone review: Phase 1 complete. 12 users active, 42% review time reduction measured." },
     ],
     stakeholders: [
-      { name: "Robert Ioanna", role: "CTO", priority: "Critical", trustLevel: 5, commStyle: "Direct, technical, weekly cadence", notes: "Executive champion. Founded the QA/QC improvement initiative. Personally reviews adoption metrics." },
-      { name: "Sarah Kim", role: "QA Lead, Electrical", priority: "High", trustLevel: 4, commStyle: "Detail-oriented, Slack-first", notes: "Day-to-day power user. Drives adoption among junior drafters. Reports cross-discipline issues." },
-      { name: "David Chen", role: "VP Engineering", priority: "High", trustLevel: 3, commStyle: "Monthly summaries, ROI-focused", notes: "Economic influencer. Needs ROI data for Phase 3 budget approval." },
-      { name: "Maria Santos", role: "IT Director", priority: "Medium", trustLevel: 3, commStyle: "Technical docs, security reviews", notes: "Gatekeeper for Revit integration. Manages BIM 360 environment." },
+      { name: "Robert Ioanna", role: "CTO", priority: "Critical", trustLevel: 5, communicationStyle: "Direct, technical, weekly cadence", notes: "Executive champion. Founded the QA/QC improvement initiative. Personally reviews adoption metrics." },
+      { name: "Sarah Kim", role: "QA Lead, Electrical", priority: "High", trustLevel: 4, communicationStyle: "Detail-oriented, Slack-first", notes: "Day-to-day power user. Drives adoption among junior drafters. Reports cross-discipline issues." },
+      { name: "David Chen", role: "VP Engineering", priority: "High", trustLevel: 3, communicationStyle: "Monthly summaries, ROI-focused", notes: "Economic influencer. Needs ROI data for Phase 3 budget approval." },
+      { name: "Maria Santos", role: "IT Director", priority: "Medium", trustLevel: 3, communicationStyle: "Technical docs, security reviews", notes: "Gatekeeper for Revit integration. Manages BIM 360 environment." },
     ],
   },
   "auld-white": {
@@ -203,9 +203,9 @@ export const clientsData: Record<string, ClientData> = {
       { date: "Jan 20, 2026", source: "On-site", summary: "Jacksonville office onboarding session. Trained 8 PMs on 2D Drawing Checks workflow." },
     ],
     stakeholders: [
-      { name: "Mike Auld", role: "President", priority: "Critical", trustLevel: 4, commStyle: "Bi-weekly calls, results-focused", notes: "Economic buyer and executive sponsor. Wants measurable rework reduction." },
-      { name: "Tom Bradley", role: "VP Construction", priority: "High", trustLevel: 3, commStyle: "Project-specific updates", notes: "Oversees PM team. Needs to see value on active projects before wider buy-in." },
-      { name: "Lisa Chen", role: "Senior PM", priority: "High", trustLevel: 4, commStyle: "Hands-on, quick Slack messages", notes: "Power user champion. First to adopt, trains other PMs." },
+      { name: "Mike Auld", role: "President", priority: "Critical", trustLevel: 4, communicationStyle: "Bi-weekly calls, results-focused", notes: "Economic buyer and executive sponsor. Wants measurable rework reduction." },
+      { name: "Tom Bradley", role: "VP Construction", priority: "High", trustLevel: 3, communicationStyle: "Project-specific updates", notes: "Oversees PM team. Needs to see value on active projects before wider buy-in." },
+      { name: "Lisa Chen", role: "Senior PM", priority: "High", trustLevel: 4, communicationStyle: "Hands-on, quick Slack messages", notes: "Power user champion. First to adopt, trains other PMs." },
     ],
   },
   "gpd-group": {
@@ -280,10 +280,10 @@ export const clientsData: Record<string, ClientData> = {
       { date: "Jan 15, 2026", source: "Call", summary: "Kickoff call. Aligned on phased-by-discipline approach. MEP first, structural second." },
     ],
     stakeholders: [
-      { name: "James Paxos", role: "COO", priority: "Critical", trustLevel: 3, commStyle: "Weekly calls, strategic focus", notes: "Economic buyer. Sees cross-discipline QA as firm differentiator. Wants measurable ROI before Phase 2." },
-      { name: "Rachel Torres", role: "MEP Division Lead", priority: "High", trustLevel: 4, commStyle: "Technical, detail-oriented", notes: "Champion for MEP adoption. Driving Phase 1 usage." },
-      { name: "Kevin O'Brien", role: "Standards Director", priority: "High", trustLevel: 3, commStyle: "Documentation-first", notes: "Key for office standards unification. Has authority to mandate firm-wide standards." },
-      { name: "Amy Liu", role: "IT Director", priority: "Medium", trustLevel: 3, commStyle: "Technical specs, security review", notes: "Manages Newforma and Revit infrastructure. Needs integration specs." },
+      { name: "James Paxos", role: "COO", priority: "Critical", trustLevel: 3, communicationStyle: "Weekly calls, strategic focus", notes: "Economic buyer. Sees cross-discipline QA as firm differentiator. Wants measurable ROI before Phase 2." },
+      { name: "Rachel Torres", role: "MEP Division Lead", priority: "High", trustLevel: 4, communicationStyle: "Technical, detail-oriented", notes: "Champion for MEP adoption. Driving Phase 1 usage." },
+      { name: "Kevin O'Brien", role: "Standards Director", priority: "High", trustLevel: 3, communicationStyle: "Documentation-first", notes: "Key for office standards unification. Has authority to mandate firm-wide standards." },
+      { name: "Amy Liu", role: "IT Director", priority: "Medium", trustLevel: 3, communicationStyle: "Technical specs, security review", notes: "Manages Newforma and Revit infrastructure. Needs integration specs." },
     ],
   },
   "four-creeks": {
@@ -350,8 +350,8 @@ export const clientsData: Record<string, ClientData> = {
       { date: "Feb 10, 2026", source: "Internal", summary: "Client file created from design-build conference lead." },
     ],
     stakeholders: [
-      { name: "Derek Chambers", role: "VP Engineering", priority: "Critical", trustLevel: 3, commStyle: "Practical, wants to see demos on real projects", notes: "Initial champion. Understands the design-build QA gap firsthand." },
-      { name: "Karen Walsh", role: "Construction Director", priority: "High", trustLevel: 2, commStyle: "Field-oriented, skeptical of office tools", notes: "Key for construction-side adoption. Needs to see field relevance." },
+      { name: "Derek Chambers", role: "VP Engineering", priority: "Critical", trustLevel: 3, communicationStyle: "Practical, wants to see demos on real projects", notes: "Initial champion. Understands the design-build QA gap firsthand." },
+      { name: "Karen Walsh", role: "Construction Director", priority: "High", trustLevel: 2, communicationStyle: "Field-oriented, skeptical of office tools", notes: "Key for construction-side adoption. Needs to see field relevance." },
     ],
   },
   "sjb": {
@@ -419,8 +419,8 @@ export const clientsData: Record<string, ClientData> = {
       { date: "Feb 20, 2026", source: "Internal", summary: "Client file created. Assessed Australian code requirements — BCA development needed." },
     ],
     stakeholders: [
-      { name: "Tim Harris", role: "Design Director", priority: "Critical", trustLevel: 3, commStyle: "Design-thinking, visual demos preferred", notes: "Initial champion. Architecture-focused — cares about design quality, not just compliance." },
-      { name: "Sarah Nguyen", role: "Head of Quality", priority: "High", trustLevel: 2, commStyle: "Process-oriented, documentation-heavy", notes: "Will drive adoption if BCA compliance is credible. Skeptical until proven." },
+      { name: "Tim Harris", role: "Design Director", priority: "Critical", trustLevel: 3, communicationStyle: "Design-thinking, visual demos preferred", notes: "Initial champion. Architecture-focused — cares about design quality, not just compliance." },
+      { name: "Sarah Nguyen", role: "Head of Quality", priority: "High", trustLevel: 2, communicationStyle: "Process-oriented, documentation-heavy", notes: "Will drive adoption if BCA compliance is credible. Skeptical until proven." },
     ],
   },
 };

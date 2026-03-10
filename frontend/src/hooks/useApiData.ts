@@ -17,7 +17,8 @@ export function useApiData<T>(endpoint: string, fallback: T) {
     queryFn: () => apiFetch<T>(endpoint),
     placeholderData: fallback,
     staleTime: REFETCH_INTERVAL,
-    refetchInterval: REFETCH_INTERVAL,
+    // Jitter spreads requests across a 30–35s window to avoid thundering herd
+    refetchInterval: REFETCH_INTERVAL + Math.random() * 5000,
     retry: false,
   });
 

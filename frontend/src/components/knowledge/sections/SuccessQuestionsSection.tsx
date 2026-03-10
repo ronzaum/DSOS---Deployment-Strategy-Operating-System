@@ -119,7 +119,7 @@ export function SuccessQuestionsSection({ data, searchQuery }: SuccessQuestionsS
             <ul className="space-y-3">
               {filteredQuestions.map((question, i) => (
                 <li
-                  key={i}
+                  key={question}
                   className="flex items-start gap-3 text-sm text-muted-foreground"
                 >
                   <span className="font-mono text-xs text-primary shrink-0 mt-0.5 bg-primary/10 rounded w-5 h-5 flex items-center justify-center">

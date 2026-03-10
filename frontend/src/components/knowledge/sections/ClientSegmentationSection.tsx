@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 interface ClientType {
   name: string;
   points?: string[];
-  [key: string]: any;
+  [key: string]: string | string[] | undefined;
 }
 
 interface Category {
@@ -161,8 +161,8 @@ function TypeCard({ type }: { type: ClientType }) {
           {/* Render bullet points */}
           {type.points && type.points.length > 0 && (
             <ul className="text-xs text-muted-foreground space-y-1">
-              {type.points.map((p, i) => (
-                <li key={i} className="flex items-start gap-1.5">
+              {type.points.map((p) => (
+                <li key={p} className="flex items-start gap-1.5">
                   <span className="mt-0.5 shrink-0">-</span>
                   {p}
                 </li>
@@ -179,8 +179,8 @@ function InsightsDetail({ insights }: { insights: Insight[] }) {
   return (
     <div className="space-y-4">
       <h4 className="text-sm font-semibold text-foreground">Deployment Insights by Client Type</h4>
-      {insights.map((insight, i) => (
-        <div key={i}>
+      {insights.map((insight) => (
+        <div key={insight.name}>
           <h5 className="text-sm font-medium text-foreground mb-2">{insight.name}</h5>
           {insight.boldItems && insight.boldItems.length > 0 ? (
             <ul className="text-xs text-muted-foreground space-y-1.5">

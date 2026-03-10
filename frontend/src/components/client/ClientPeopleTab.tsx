@@ -26,8 +26,7 @@ const priorityBadgeClass: Record<string, string> = {
 function StakeholderCard({ s }: { s: ClientStakeholder }) {
   const trust = trustToNumber(s.trustLevel);
   const priorityKey = s.priority?.split(" ")[0]?.replace("—", "").trim() || "Medium";
-  // Prefer communicationStyle, fall back to commStyle — never render both
-  const comm = s.communicationStyle || s.commStyle;
+  const comm = s.communicationStyle;
 
   return (
     <div className="rounded-lg border border-border bg-card p-5">
@@ -80,7 +79,7 @@ function StakeholderCard({ s }: { s: ClientStakeholder }) {
 function ChampionCard({ c }: { c: ClientChampion }) {
   // Champions may not have a trust level — default to 0 (empty bar) if absent
   const trust = c.trustLevel !== undefined ? trustToNumber(c.trustLevel as string | number) : 0;
-  const comm = (c as unknown as ClientStakeholder).communicationStyle || (c as unknown as ClientStakeholder).commStyle;
+  const comm = (c as unknown as ClientStakeholder).communicationStyle;
 
   return (
     <div className="rounded-lg border border-border bg-card p-5">

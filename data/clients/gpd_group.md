@@ -25,13 +25,13 @@
 - **Months in:** 2
 - **Renewal date:** 2027-01-15
 - **Economic buyer:** Darrin Kotecki, PE, President
-- **Success criteria:** Demonstrate cross-discipline review value within 3 months; 50% adoption in pilot teams; measurable reduction in coordination RFIs between disciplines
+- **Success criteria:** Cross-discipline value in 3 mo; 50% adoption; reduce coordination RFIs
 - **Expansion potential:** $350K+ if deployed across all offices and disciplines. ESOP culture means adoption success = employee pride = expansion pull
 
 ## Deployment State
 - **Stage:** Active Deployment
 - **Phase:** Phase 1 — MEP Foundation + Standards
-- **Features live:** 2D drawing checks (MEP plans — electrical and mechanical), standards enforcement (GPD internal CAD standards)
+- **Features live:** 2 features — 2D checks (MEP), standards enforcement
 - **Features in Phase 1 (remaining):** Code compliance (NEC, ASHRAE, IBC structural basics), cross-discipline review (MEP vs structural coordination — the key value prop)
 - **Features planned (Phase 2):** Expand to structural discipline, civil engineering drawing checks, cross-discipline review across all traded disciplines
 - **Features planned (Phase 3):** Architecture drawing checks, full multi-discipline deployment, multi-office rollout
@@ -99,13 +99,53 @@
 - Target: Company-wide adoption at 3+ offices
 
 ### Risk Register
-| Risk | Likelihood | Impact | Mitigation | Status |
-|------|-----------|--------|-----------|--------|
-| Cross-discipline review accuracy insufficient for multi-discipline firm | High | High | Starting with MEP-structural only (most mature product area). QA coordinators validating results weekly | Active |
-| Structural team won't adopt if MEP pilot doesn't demonstrate clear value | Medium | High | Structural engineers observing from week 1. Including them in check rule design for buy-in | Active |
-| ESOP culture cuts both ways — if pilot fails, word spreads fast across all offices | Low | High | Managing expectations carefully. No company-wide announcement until Phase 1 milestones met | Active |
-| Different offices have different CAD standards | Medium | Medium | Akron standards first. Building standards library for each office during Phase 2-3 expansion | Monitoring |
-| Passing through electrical files lags they wont keep using it | Medium | High | To be determined | Active |
+| Date Logged | Risk | Likelihood | Impact | Mitigation | Status |
+|-------------|------|-----------|--------|-----------|--------|
+| 2026-01-10 | Cross-discipline review accuracy insufficient for multi-discipline firm | High | High | Starting with MEP-structural only (most mature product area). QA coordinators validating results weekly | Active |
+| 2026-01-10 | Structural team won't adopt if MEP pilot doesn't demonstrate clear value | Medium | High | Structural engineers observing from week 1. Including them in check rule design for buy-in | Active |
+| 2026-01-15 | ESOP culture cuts both ways — if pilot fails, word spreads fast across all offices | Low | High | Managing expectations carefully. No company-wide announcement until Phase 1 milestones met | Active |
+| 2026-01-20 | Different offices have different CAD standards | Medium | Medium | Akron standards first. Building standards library for each office during Phase 2-3 expansion | Monitoring |
+| 2026-02-18 | Passing through electrical files lags they wont keep using it | Medium | High | To be determined | Active |
+| 2026-02-25 | They can't work out how to turn all checks to green | Medium | High | To be determined | Active |
+
+### Action Plan — 2026-03-10T10:29 | Status: Completed | Deadline: 2026-03-17
+## Action Plan: GPD Group — Can't Turn All Checks Green (Blocking)
+
+---
+
+### 1. Recommended Response
+
+Schedule an emergency screen-share session within 24 hours to walk GPD through each failing check category and identify whether the blockers are false positives, configuration gaps, or genuine model issues. Triage the checks into three buckets: fixable by GPD today, fixable by us today, and items requiring a threshold/profile adjustment. Don't let this sit — a blocking severity on a green-check workflow means the product is effectively unusable for them right now.
+
+---
+
+### 2. Matched Resolution Pattern
+
+**False Positive Fatigue** (GPD Group ISSUE-001 / Syska Henneshy ISSUE-001)
+
+This maps directly. GPD has a prior instance in the playbook around standards enforcement. The likely root cause is discipline-specific profiles haven't been tuned, causing persistent flags that GPD can't action or dismiss their way out of. Apply the resolution: run a live false positive review session with their QA lead, build out a GPD-specific discipline profile, and target getting their false positive rate below 10% as the first milestone. Give them a visible "Dismiss" path for anything that's legitimately not applicable to their standards.
+
+---
+
+### 3. Draft Comms
+
+**Subject: GPD — Let's unblock your checks today**
+
+Hi [GPD Contact],
+
+We know you're stuck on getting checks to green — that's our top priority right now.
+
+Can we get 45 minutes on a screen share today or first thing tomorrow? Here's what we'll do in that session:
+
+**Agenda:**
+1. Screen share your current check results (10 min) — walk us through exactly where you're hitting walls
+2. Triage together (15 min) — sort flags into: false positives to dismiss, config we fix on our side, genuine model items
+3. Profile tuning (15 min) — we'll adjust your discipline-specific settings live where we can
+4. Clear owners + deadlines on anything we can't resolve in the call (5 min)
+
+We'll leave the session with either green checks or a written list of exactly what's blocking them and who's fixing each item by when.
+
+[Calendar link] — or reply and
 
 ## Issue Log
 

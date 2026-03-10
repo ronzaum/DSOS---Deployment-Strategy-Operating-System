@@ -189,6 +189,65 @@ function getFeatureKeywords(featureId) {
 }
 
 /**
+ * Parse general (non-client) action plans from data/general_action_plans.md.
+ * Reuses the same heading format as client action plans so the frontend
+ * handles them identically.
+ *
+ * @returns {Array<{date: string, status: string, deadline: string, body: string, clientSlug: string, clientName: string}>}
+ */
+function parseGeneralActionPlans() {
+  const filePath = path.join(__dirname, '..', '..', 'data', 'general_action_plans.md');
+  if (!fs.existsSync(filePath)) return [];
+
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const plans = [];
+
+  // Split on ### headings (same logic as client.js parseDeploymentPlan)
+  const lines = content.split('\n');
+  let currentHeading = null;
+  let currentLines = [];
+
+  for (const line of lines) {
+    if (line.startsWith('### ')) {
+      if (currentHeading !== null) {
+        plans.push({ heading: currentHeading, body: currentLines.join('\n').trim() });
+      }
+      currentHeading = line.slice(4).trim();
+      currentLines = [];
+    } else if (currentHeading !== null) {
+      currentLines.push(line);
+    }
+  }
+  if (currentHeading !== null) {
+    plans.push({ heading: currentHeading, body: currentLines.join('\n').trim() });
+  }
+
+  // Parse each action plan heading using the same regex as client.js
+  return plans
+    .filter(p => p.heading.startsWith('Action Plan'))
+    .map(p => {
+      const newFmt = p.heading.match(
+        /^Action Plan\s*—\s*(.+?)\s*\|\s*Status:\s*(\w[\w ]*\w)\s*\|\s*Deadline:\s*(.*)$/
+      );
+      const oldFmt = p.heading.match(/^Action Plan\s*—\s*(.+)$/);
+
+      let date = '';
+      let status = 'Open';
+      let deadline = '';
+
+      if (newFmt) {
+        date = newFmt[1].trim();
+        status = newFmt[2].trim();
+        deadline = newFmt[3].trim();
+      } else if (oldFmt) {
+        date = oldFmt[1].trim();
+      }
+
+      return { date, status, deadline, body: p.body, clientSlug: 'general', clientName: 'General' };
+    });
+}
+
+/**
  * Build the full deployments response.
  * Called from server.js with the clients cache + product content.
  *
@@ -274,11 +333,30 @@ function buildDeploymentsResponse(clientsMap, productContent) {
     };
   });
 
+  // --- Action plans (all clients, flattened, newest first) ---
+  const actionPlans = clients
+    .flatMap(client => {
+      const plans = (client.deploymentPlan || {}).actionPlans || [];
+      return plans.map(p => ({
+        ...p,
+        clientSlug: client.slug,
+        clientName: client.name,
+      }));
+    });
+
+  // --- General action plans (non-client-specific, from intake) ---
+  const generalPlans = parseGeneralActionPlans();
+  actionPlans.push(...generalPlans);
+
+  // Sort all action plans newest first
+  actionPlans.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
   return {
     clients:       clientTimelines,
     features,
     priorityQueue,
     risks,
+    actionPlans,
   };
 }
 

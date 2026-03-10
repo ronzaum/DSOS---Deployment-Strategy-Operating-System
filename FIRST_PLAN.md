@@ -169,7 +169,7 @@ The demo/working system for Wednesday needs to demonstrate:
 
 - **Scope DS-OS Demo:** `/Users/ronzaum/Desktop/scope-dsos-demo` — base project to adapt from
 - **AppCharge presentation:** The pricing strategy, deployment plans, risks, mitigations layout that Raymond responded well to
-- **Structured AI product context:** `/Users/ronzaum/Desktop/Structured AI DSOS/private/structured_ai/` — all research files
+- **Structured AI product context:** `/Users/ronzaum/Desktop/Structured AI DSOS/data/structured_ai/` — all research files
 - **Call transcripts:** `/Users/ronzaum/Desktop/Structured AI DSOS/private/context/` — Raymond and Patra calls
 
 ---

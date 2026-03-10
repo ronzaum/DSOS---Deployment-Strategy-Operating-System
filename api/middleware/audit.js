@@ -8,6 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const logger = require('../lib/logger');
 
 const LOG_DIR = path.resolve(__dirname, '..', 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'audit.log');
@@ -53,7 +54,7 @@ function auditMiddleware(req, res, next) {
     try {
       writeEntry(entry);
     } catch (err) {
-      console.error('Audit log write failed:', err.message);
+      logger.error('Audit log write failed:', err.message);
     }
   });
 

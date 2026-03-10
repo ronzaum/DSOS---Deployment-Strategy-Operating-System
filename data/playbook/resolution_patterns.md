@@ -9,6 +9,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 ## Adoption Blockers
 
 ### Engineers Resist AI Review — "I've been doing this for 20 years"
+- **Type:** Do
 - **Source:** Syska Hennessy ISSUE-003 | 2025-10-28
 - **Category:** Adoption blocker
 - **Root cause:** Senior engineers interpret AI QA/QC as a challenge to their competence. "Checking my work" framing triggers defensive response. 20+ year veterans don't want a machine telling them they're wrong
@@ -19,6 +20,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Prevention:** Onboarding script updated: lead with "2 AM grunt work" framing. Never position as checking engineer competence
 
 ### False Positive Fatigue
+- **Type:** Don't
 - **Source:** Syska Hennessy ISSUE-001 (cross-discipline) + GPD Group ISSUE-001 (standards) | 2026-02-12
 - **Category:** Adoption blocker
 - **Root cause:** When the tool flags too many false positives, engineers stop trusting it and stop checking results. Threshold appears to be ~20-25% false positive rate — above that, engineers ignore the tool
@@ -29,6 +31,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Prevention:** Set accuracy expectations during onboarding. Start with most mature checks (MEP electrical). Expand to less mature checks only after trust is established
 
 ### "We've Always Done It This Way"
+- **Type:** Do
 - **Source:** Auld & White (PM adoption resistance) | 2026-01-05
 - **Category:** Adoption blocker
 - **Root cause:** Established professionals have optimized their workflow over years. Any new tool disrupts muscle memory. Project managers at AWC had a 15-year Bluebeam workflow. Adding a new tool felt like overhead, not savings
@@ -42,6 +45,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 ## Integration Failures
 
 ### Standards Enforcement — Legacy Symbol Variants Not Recognized
+- **Type:** Do
 - **Source:** Syska Hennessy ISSUE-002 | 2025-12-05
 - **Category:** Integration failure
 - **Root cause:** Standards enforcement trained on current symbol library only. Firms have multiple generations of standards. Legacy projects use legacy symbols — flagged as errors
@@ -51,6 +55,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Prevention:** During onboarding, ask: "How many versions of your standards have you had? Do you work on legacy projects?" Index all variants
 
 ### Discipline-Specific Conventions Flagged as Errors
+- **Type:** Do
 - **Source:** GPD Group ISSUE-001 | 2026-02-12
 - **Category:** Integration failure
 - **Root cause:** Single standards profile applied across all disciplines. Multi-disciplinary firms have discipline-specific conventions (layer naming, abbreviations, title block fields) within their company-wide standard
@@ -60,6 +65,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Prevention:** Ask during onboarding: "Does each discipline have its own standards within the company standard?"
 
 ### Code Checks Too Design-Focused for Contractor Workflow
+- **Type:** Don't
 - **Source:** Auld & White ISSUE-001 | 2026-01-25
 - **Category:** Integration failure
 - **Root cause:** Default check configuration optimized for design firms. Contractor review workflow is fundamentally different — reviewing someone else's work, not their own. Design-focused checks flag unusual design choices that are technically valid
@@ -73,6 +79,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 ## Commercial Risks
 
 ### Jurisdictional Code Variation Too Complex
+- **Type:** Don't
 - **Source:** 4Creeks ISSUE-001 | 2026-03-01
 - **Category:** Commercial risk / coverage gap
 - **Root cause:** US building codes vary by jurisdiction. California alone has hundreds of local code amendments. State-level code compliance is necessary but insufficient — engineers still manually check local codes after running AI checks
@@ -82,6 +89,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Prevention:** During onboarding, ask: "How many jurisdictions do you work in? Do local amendments matter for your projects?"
 
 ### International Code Coverage Gap
+- **Type:** Don't
 - **Source:** SJB ISSUE-001 | 2026-02-15
 - **Category:** Commercial risk / international coverage
 - **Root cause:** Product built on US building codes (NEC, ASHRAE, IBC). International markets use different code systems entirely. Australian NCC is structurally different from US IBC — not a simple translation
@@ -95,6 +103,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 ## Feature Gaps
 
 ### Cross-Discipline Coordination Accuracy
+- **Type:** Don't
 - **Source:** Syska Hennessy ISSUE-001 | 2026-02-10
 - **Category:** Feature gap
 - **Root cause:** Cross-discipline coordination checks flag valid design choices as potential conflicts. Tolerance parameters and firm-specific routing rules needed
@@ -103,6 +112,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Confidence:** Medium (single instance, in progress)
 
 ### Scope-Gap Detection for Estimating
+- **Type:** Don't
 - **Source:** Auld & White ISSUE-002 | 2026-02-15
 - **Category:** Feature gap
 - **Root cause:** Estimators want the tool to flag missing details that require bid assumptions, not just code violations. Adjacent to cross-referencing (spec vs drawing) but requires different detection logic
@@ -110,6 +120,7 @@ Proven solutions to recurring issue types across AEC deployments. Every resolved
 - **Conditions:** Any contractor client with estimating team
 
 ### Coordination Meeting Agenda Generation
+- **Type:** Don't
 - **Source:** GPD Group ISSUE-002 | 2026-02-20
 - **Category:** Feature gap
 - **Root cause:** QA coordinators want to generate a formatted summary of cross-discipline review results organized by discipline pairs for weekly coordination meetings

@@ -1,10 +1,9 @@
 import { Layout } from "@/components/Layout";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, CheckCircle2, XCircle, BookOpen, Search } from "lucide-react";
 import { useApiData } from "@/hooks/useApiData";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { FALLBACK_PLAYBOOK, FALLBACK_METHODS } from "@/data/fallbacks";
+import { FALLBACK_PLAYBOOK } from "@/data/fallbacks";
 
 /** Map known client names to their route slugs */
 const CLIENT_SLUGS: Record<string, string> = {
@@ -14,246 +13,444 @@ const CLIENT_SLUGS: Record<string, string> = {
   "GPD": "gpd_group",
   "Auld & White": "auld_white",
   "AWC": "auld_white",
-  "Four Creeks": "four_creeks",
-  "4Creeks": "four_creeks",
+  "Four Creeks": "4creeks",
+  "4Creeks": "4creeks",
   "SJB": "sjb",
 };
 
-const confClass: Record<string, string> = {
-  High: "confidence-high",
-  Medium: "confidence-medium",
-  Low: "confidence-low",
-};
+/** Unified pattern shape after merging deployment + resolution patterns */
+interface PlaybookPattern {
+  name: string;
+  type: "Do" | "Don't";
+  category: string;
+  source: string;
+  date: string;
+  learning: string;
+  actionable: string;
+  confidence: string;
+  confidenceLevel: string;
+}
 
 /**
- * Parses the source string (e.g. "Syska Hennessy | 2025-12-18" or "GPD Group, Four Creeks")
- * and renders client names as links with an optional last-updated date.
+ * Extract date from a source string like "Syska Hennessy | 2025-12-18"
  */
-function SourceLine({ source }: { source: string }) {
-  if (!source) return null;
+function extractDate(source: string): string {
+  const pipeIdx = source.indexOf("|");
+  if (pipeIdx === -1) return "";
+  return source.slice(pipeIdx + 1).trim();
+}
 
-  // Split on "|" to separate client part from date part
+/**
+ * Extract client names from a source string, stripping date and issue refs
+ */
+function extractClientNames(source: string): string[] {
   const pipeIdx = source.indexOf("|");
   const clientPart = pipeIdx !== -1 ? source.slice(0, pipeIdx).trim() : source.trim();
-  const datePart = pipeIdx !== -1 ? source.slice(pipeIdx + 1).trim() : "";
+  return clientPart
+    .split(",")
+    .map((s) => s.trim())
+    .map((s) => {
+      // Strip "ISSUE-XXX" suffixes from resolution pattern sources
+      const issueIdx = s.indexOf("ISSUE-");
+      return issueIdx !== -1 ? s.slice(0, issueIdx).trim() : s;
+    })
+    .filter(Boolean);
+}
 
-  // Split client names on commas and render each as a link if known
-  const clientNames = clientPart.split(",").map(s => s.trim()).filter(Boolean);
-  const clientLinks = clientNames.map((name, i) => {
-    // For resolution patterns: "Client ISSUE-XXX" — strip the issue reference
-    const issueIdx = name.indexOf("ISSUE-");
-    const cleanName = issueIdx !== -1 ? name.slice(0, issueIdx).trim() : name;
-    const slug = CLIENT_SLUGS[cleanName];
-    return (
-      <span key={i}>
-        {i > 0 && ", "}
-        {slug ? (
-          <Link to={`/clients/${slug}`} className="text-primary hover:underline">{cleanName}</Link>
-        ) : (
-          <span>{name}</span>
-        )}
-      </span>
-    );
-  });
+/**
+ * Parse confidence string like "High (Syska Hennessy: evidence...)" into level + evidence
+ */
+function parseConfidence(conf: string): { level: string; evidence: string } {
+  const parenIdx = conf.indexOf("(");
+  const level = parenIdx !== -1 ? conf.slice(0, parenIdx).trim() : conf.trim();
+  const evidence =
+    parenIdx !== -1
+      ? conf.slice(parenIdx + 1, conf.lastIndexOf(")")).trim()
+      : "";
+  return { level: level || "Medium", evidence };
+}
+
+interface DeploymentPatternRaw {
+  name: string;
+  type?: string;
+  source?: string;
+  confidence?: string;
+  pattern?: string;
+  detail?: string;
+  recommendedAction?: string;
+  appliesWhen?: string;
+}
+
+interface ResolutionPatternRaw {
+  name: string;
+  type?: string;
+  category?: string;
+  source?: string;
+  confidence?: string;
+  rootCause?: string;
+  resolutionThatWorks?: string;
+  resolutionThatFailed?: string;
+  prevention?: string;
+  pattern?: string;
+}
+
+interface PlaybookResponse {
+  deploymentPatterns: DeploymentPatternRaw[];
+  resolutionPatterns: ResolutionPatternRaw[];
+}
+
+/**
+ * Merge deployment + resolution patterns into a unified list with categories
+ */
+function mergePatterns(
+  deploymentPatterns: DeploymentPatternRaw[],
+  resolutionPatterns: ResolutionPatternRaw[]
+): PlaybookPattern[] {
+  const merged: PlaybookPattern[] = [];
+
+  // Deployment patterns → category "Deployment"
+  for (const p of deploymentPatterns) {
+    const { level } = parseConfidence(p.confidence || "Medium");
+    merged.push({
+      name: p.name,
+      type: (p.type || "Do") as "Do" | "Don't",
+      category: "Deployment",
+      source: p.source || "",
+      date: extractDate(p.source || ""),
+      learning: p.pattern || p.detail || "",
+      actionable: p.recommendedAction || p.appliesWhen || "",
+      confidence: p.confidence || "Medium",
+      confidenceLevel: level,
+    });
+  }
+
+  // Resolution patterns → keep their parsed category
+  for (const p of resolutionPatterns) {
+    const { level } = parseConfidence(p.confidence || "Medium");
+    // Build learning from root cause + resolution narrative
+    const learningParts = [p.rootCause, p.resolutionThatWorks, p.prevention].filter(Boolean);
+    const learning = learningParts.length > 0 ? learningParts.join("\n\n") : p.pattern || "";
+    // Actionable: resolution that works (for Do) or resolution that failed (for Don't)
+    const actionable =
+      p.type === "Don't"
+        ? p.resolutionThatFailed || p.prevention || ""
+        : p.resolutionThatWorks || p.prevention || "";
+
+    merged.push({
+      name: p.name,
+      type: (p.type || "Do") as "Do" | "Don't",
+      category: p.category || "General",
+      source: p.source || "",
+      date: extractDate(p.source || ""),
+      learning,
+      actionable,
+      confidence: p.confidence || "Medium",
+      confidenceLevel: level,
+    });
+  }
+
+  return merged;
+}
+
+/**
+ * Collect unique client names across all patterns for the summary stats
+ */
+function countContributingClients(patterns: PlaybookPattern[]): number {
+  const clients = new Set<string>();
+  for (const p of patterns) {
+    for (const name of extractClientNames(p.source)) {
+      clients.add(name);
+    }
+  }
+  return clients.size;
+}
+
+/**
+ * Find the most recent date across all patterns
+ */
+function latestDate(patterns: PlaybookPattern[]): string {
+  let latest = "";
+  for (const p of patterns) {
+    if (p.date && p.date > latest) latest = p.date;
+  }
+  return latest;
+}
+
+/** Renders client names as links */
+function OriginLine({ source }: { source: string }) {
+  if (!source) return null;
+  const clientNames = extractClientNames(source);
+  const date = extractDate(source);
 
   return (
-    <div className="mb-1 space-y-0.5">
-      <p className="text-xs text-muted-foreground">Source: {clientLinks}</p>
-      {datePart && (
-        <p className="text-[10px] text-muted-foreground">Last updated: {datePart}</p>
+    <div className="text-xs text-muted-foreground">
+      <span className="opacity-60">Origin:</span>{" "}
+      {clientNames.map((name, i) => {
+        const slug = CLIENT_SLUGS[name];
+        return (
+          <span key={name}>
+            {i > 0 && ", "}
+            {slug ? (
+              <Link
+                to={`/clients/${slug}`}
+                className="hover:underline"
+                style={{ color: "hsl(var(--playbook))" }}
+              >
+                {name}
+              </Link>
+            ) : (
+              <span>{name}</span>
+            )}
+          </span>
+        );
+      })}
+      {date && <span className="ml-2 opacity-50">· {date}</span>}
+    </div>
+  );
+}
+
+/** Single pattern card with playbook blue accents */
+function PatternCard({ pattern }: { pattern: PlaybookPattern }) {
+  const [expanded, setExpanded] = useState(false);
+  const isDo = pattern.type === "Do";
+  const { level, evidence } = parseConfidence(pattern.confidence);
+
+  return (
+    <div
+      className="rounded-lg border bg-card p-5 transition-colors"
+      style={{
+        borderColor: "hsl(var(--playbook) / 0.25)",
+        borderLeftWidth: "3px",
+        borderLeftColor: isDo ? "hsl(var(--success))" : "hsl(var(--destructive))",
+      }}
+    >
+      {/* Header: name + type badge + confidence */}
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2 min-w-0">
+          {isDo ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
+          ) : (
+            <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+          )}
+          <h4 className="text-sm font-semibold text-foreground truncate">{pattern.name}</h4>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className="text-[10px] font-mono px-2 py-0.5 rounded"
+            style={{
+              background: isDo ? "hsl(var(--success) / 0.15)" : "hsl(var(--destructive) / 0.15)",
+              color: isDo ? "hsl(var(--success))" : "hsl(var(--destructive))",
+              border: `1px solid ${isDo ? "hsl(var(--success) / 0.3)" : "hsl(var(--destructive) / 0.3)"}`,
+            }}
+          >
+            {isDo ? "Do this" : "Avoid this"}
+          </span>
+          <span className="badge-playbook text-[10px] font-mono px-2 py-0.5 rounded">
+            {level}
+          </span>
+        </div>
+      </div>
+
+      {/* Origin line */}
+      <OriginLine source={pattern.source} />
+
+      {/* Evidence note */}
+      {evidence && (
+        <p className="text-[10px] text-muted-foreground mt-1 italic">{evidence}</p>
+      )}
+
+      {/* Expand toggle */}
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="flex items-center gap-1 text-xs mt-3 transition-colors"
+        style={{ color: "hsl(var(--playbook))" }}
+      >
+        {expanded ? (
+          <ChevronDown className="h-3 w-3" />
+        ) : (
+          <ChevronRight className="h-3 w-3" />
+        )}
+        {expanded ? "Collapse" : "View learning"}
+      </button>
+
+      {/* Expanded detail: learning + actionable takeaway */}
+      {expanded && (
+        <div className="mt-3 space-y-3">
+          {pattern.learning && (
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-1">
+                Learning
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                {pattern.learning}
+              </p>
+            </div>
+          )}
+          {pattern.actionable && (
+            <div
+              className="rounded-md px-3 py-2"
+              style={{
+                background: "hsl(var(--playbook) / 0.06)",
+                borderLeft: `2px solid ${isDo ? "hsl(var(--success) / 0.5)" : "hsl(var(--destructive) / 0.5)"}`,
+              }}
+            >
+              <p className="text-[10px] uppercase tracking-wider font-medium mb-0.5" style={{ color: isDo ? "hsl(var(--success))" : "hsl(var(--destructive))" }}>
+                {isDo ? "Do this" : "Avoid this"}
+              </p>
+              <p className="text-sm text-foreground/80 leading-relaxed">
+                {pattern.actionable}
+              </p>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-function PatternCard({ name, source, confidence, detail, appliesWhen }: {
-  name: string; source: string; confidence: string; detail: string; appliesWhen?: string;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  // Data format: "High (Syska Hennessy: evidence text...)" — split level from evidence
-  // so the badge only ever contains the short level word and never overflows its container.
-  const parenIdx = confidence.indexOf("(");
-  const level = parenIdx !== -1 ? confidence.slice(0, parenIdx).trim() : confidence.trim();
-  const evidence = parenIdx !== -1 ? confidence.slice(parenIdx + 1, confidence.lastIndexOf(")")).trim() : "";
+/** Summary stat box with playbook blue accent */
+function StatBox({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-5">
-      <div className="flex items-start justify-between mb-2">
-        <h4 className="text-sm font-semibold text-foreground">{name}</h4>
-        <span className={`text-[10px] font-mono px-2 py-1 rounded shrink-0 ml-2 ${confClass[level] || "confidence-medium"}`}>{level}</span>
-      </div>
-      {evidence && <p className="text-[10px] text-muted-foreground mb-1 italic">{evidence}</p>}
-      <SourceLine source={source} />
-      {appliesWhen && <p className="text-xs text-muted-foreground mb-3 italic">Applies when: {appliesWhen}</p>}
-      <button onClick={() => setExpanded(!expanded)} className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors">
-        {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        {expanded ? "Collapse" : "View detail"}
-      </button>
-      {expanded && <p className="text-sm text-muted-foreground mt-3 leading-relaxed whitespace-pre-line">{detail}</p>}
+    <div
+      className="rounded-lg px-4 py-3 border"
+      style={{
+        borderColor: "hsl(var(--playbook) / 0.2)",
+        background: "hsl(var(--playbook) / 0.04)",
+      }}
+    >
+      <p
+        className="text-lg font-semibold font-mono"
+        style={{ color: "hsl(var(--playbook))" }}
+      >
+        {value}
+      </p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
     </div>
   );
 }
 
-/** Maps API method status to badge class */
-function methodStatusClass(status: string): string {
-  if (status.includes("Default") || status.includes("Recommended")) return "badge-phase2";
-  if (status.includes("Restricted")) return "badge-at-risk";
-  return "badge-minor";
-}
-
 export default function Playbook() {
-  const { data: playbook, loading: loadingPB } = useApiData<any>("/api/playbook", FALLBACK_PLAYBOOK);
-  const { data: methodsData, loading: loadingM } = useApiData<any>("/api/methods", FALLBACK_METHODS);
+  const [search, setSearch] = useState("");
+  const { data: playbook, loading } = useApiData<PlaybookResponse>("/api/playbook", FALLBACK_PLAYBOOK);
 
-  if (loadingPB || loadingM) {
+  // All hooks called before any conditional return (React rules of hooks)
+  const allPatterns = useMemo(
+    () => mergePatterns(playbook?.deploymentPatterns || [], playbook?.resolutionPatterns || []),
+    [playbook]
+  );
+
+  const filteredPatterns = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return allPatterns;
+    return allPatterns.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.source.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.learning.toLowerCase().includes(q) ||
+        p.actionable.toLowerCase().includes(q)
+    );
+  }, [allPatterns, search]);
+
+  const grouped = useMemo(() => {
+    const groups: Record<string, PlaybookPattern[]> = {};
+    for (const p of filteredPatterns) {
+      if (!groups[p.category]) groups[p.category] = [];
+      groups[p.category].push(p);
+    }
+    const order = ["Deployment", "Adoption Blockers", "Integration Failures", "Commercial Risks", "Feature Gaps"];
+    const sortedKeys = [
+      ...order.filter((k) => groups[k]),
+      ...Object.keys(groups).filter((k) => !order.includes(k)),
+    ];
+    return sortedKeys.map((key) => ({ category: key, patterns: groups[key] }));
+  }, [filteredPatterns]);
+
+  const totalPatterns = allPatterns.length;
+  const clientCount = useMemo(() => countContributingClients(allPatterns), [allPatterns]);
+  const latest = useMemo(() => latestDate(allPatterns), [allPatterns]);
+
+  if (loading) {
     return (
       <Layout>
         <div className="animate-pulse space-y-6">
           <div className="h-8 bg-secondary rounded w-64" />
+          <div className="flex gap-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="h-16 bg-secondary rounded-lg flex-1" />
+            ))}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[...Array(4)].map((_, i) => <div key={i} className="h-32 bg-secondary rounded-lg" />)}
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-32 bg-secondary rounded-lg" />
+            ))}
           </div>
         </div>
       </Layout>
     );
   }
 
-  const isMobile = useIsMobile();
-  const deploymentPatterns = playbook.deploymentPatterns || [];
-  const resolutionPatterns = playbook.resolutionPatterns || [];
-  const methods = methodsData.methods || [];
-  const metricsBenchmarks = playbook.metricsBenchmarks || [];
-
   return (
     <Layout>
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-foreground">Playbook</h1>
-        <p className="text-sm text-muted-foreground mt-1">Deployment methods, resolution patterns, and lessons learned</p>
+      {/* Page header */}
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-1">
+          <BookOpen className="h-5 w-5" style={{ color: "hsl(var(--playbook))" }} />
+          <h1 className="text-2xl font-semibold text-foreground">Playbook</h1>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Institutional memory. Every deployment makes the next one faster.
+        </p>
       </div>
 
-      {/* Deployment Patterns */}
-      <section className="mb-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Deployment Patterns</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {deploymentPatterns.map((p: any, i: number) => (
-            <PatternCard
-              key={i}
-              name={p.name}
-              source={p.source}
-              confidence={p.confidence || "Medium"}
-              detail={p.pattern || p.recommendedAction || p.detail || ""}
-              appliesWhen={p.appliesWhen}
+      {/* Summary stat bar */}
+      <div className="grid grid-cols-3 gap-3 mb-8">
+        <StatBox label="Patterns" value={totalPatterns} />
+        <StatBox label="Clients contributing" value={clientCount} />
+        <StatBox label="Latest contribution" value={latest || "—"} />
+      </div>
+
+      {/* Search bar */}
+      <div className="relative mb-6">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search patterns by name, client, category..."
+          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-[hsl(var(--playbook))]"
+          style={{ borderColor: "hsl(var(--playbook) / 0.2)" }}
+        />
+        {search && (
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+            {filteredPatterns.length} result{filteredPatterns.length !== 1 ? "s" : ""}
+          </span>
+        )}
+      </div>
+
+      {/* Pattern groups */}
+      {grouped.map(({ category, patterns }) => (
+        <section key={category} className="mb-8">
+          <h2
+            className="text-xs font-semibold uppercase tracking-wider mb-4 flex items-center gap-2"
+            style={{ color: "hsl(var(--playbook))" }}
+          >
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ background: "hsl(var(--playbook))" }}
             />
-          ))}
-        </div>
-      </section>
-
-      {/* Resolution Patterns */}
-      <section className="mb-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Resolution Patterns</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {resolutionPatterns.map((p: any, i: number) => (
-            <PatternCard
-              key={i}
-              name={p.name}
-              source={p.source || p.category || ""}
-              confidence={p.confidence || "Medium"}
-              detail={[p.rootCause, p.resolutionThatWorks, p.prevention].filter(Boolean).join("\n\n") || p.pattern || ""}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Metrics Benchmarks */}
-      {metricsBenchmarks.length > 0 && (() => {
-        // Dynamically extract column headers from first row keys (excluding "metric" and "target")
-        const benchmarkCols = Object.keys(metricsBenchmarks[0] || {}).filter(k => k !== "metric" && k !== "target");
-        return (
-          <section className="mb-8">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Metrics Benchmarks</h2>
-            {isMobile ? (
-              <div className="space-y-3">
-                {metricsBenchmarks.map((row: any, i: number) => (
-                  <div key={i} className="rounded-lg border border-border bg-card p-4 space-y-2">
-                    <h4 className="text-sm font-medium text-foreground">{row.metric}</h4>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {benchmarkCols.map((col: string) => (
-                        <div key={col}><span className="text-muted-foreground">{col}:</span> <span className="text-foreground">{row[col] || "—"}</span></div>
-                      ))}
-                      <div className="col-span-2"><span className="text-muted-foreground">Target:</span> <span className="text-foreground">{row.target}</span></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-border bg-card">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead><tr className="border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
-                      <th className="text-left px-5 py-3 font-medium">Metric</th>
-                      {benchmarkCols.map((col: string) => (
-                        <th key={col} className="text-left px-3 py-3 font-medium">{col}</th>
-                      ))}
-                      <th className="text-left px-3 py-3 font-medium">Target</th>
-                    </tr></thead>
-                    <tbody>{metricsBenchmarks.map((row: any, i: number) => (
-                      <tr key={i} className="border-b border-border last:border-0">
-                        <td className="px-5 py-3 text-foreground font-medium">{row.metric}</td>
-                        {benchmarkCols.map((col: string) => (
-                          <td key={col} className="px-3 py-3 text-muted-foreground">{row[col] || ""}</td>
-                        ))}
-                        <td className="px-3 py-3 text-muted-foreground">{row.target}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </section>
-        );
-      })()}
-
-      {/* Method Registry */}
-      <section className="mb-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Method Registry</h2>
-        {isMobile ? (
-          <div className="space-y-3">
-            {methods.map((m: any, i: number) => (
-              <div key={i} className="rounded-lg border border-border bg-card p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-medium text-foreground">{m.name || m.method}</h4>
-                  <span className={`text-[11px] font-mono px-2 py-1 rounded shrink-0 ${methodStatusClass(m.status)}`}>{m.status}</span>
-                </div>
-                <div className="text-xs space-y-1">
-                  <div><span className="text-muted-foreground">Conditions:</span> <span className="text-foreground">{m.conditions}</span></div>
-                  <div><span className="text-muted-foreground">Last Validated:</span> <span className="text-foreground">{m.lastValidated}</span></div>
-                </div>
-              </div>
+            {category}
+            <span className="text-muted-foreground font-normal ml-1">
+              ({patterns.length})
+            </span>
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {patterns.map((p) => (
+              <PatternCard key={`${category}-${p.name}`} pattern={p} />
             ))}
           </div>
-        ) : (
-          <div className="rounded-lg border border-border bg-card">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead><tr className="border-b border-border text-muted-foreground text-xs uppercase tracking-wider">
-                  <th className="text-left px-5 py-3 font-medium">Method</th>
-                  <th className="text-left px-3 py-3 font-medium">Status</th>
-                  <th className="text-left px-3 py-3 font-medium">Conditions</th>
-                  <th className="text-left px-3 py-3 font-medium">Last Validated</th>
-                </tr></thead>
-                <tbody>{methods.map((m: any, i: number) => (
-                  <tr key={i} className="border-b border-border last:border-0">
-                    <td className="px-5 py-3 text-foreground font-medium">{m.name || m.method}</td>
-                    <td className="px-3 py-3"><span className={`text-[11px] font-mono px-2 py-1 rounded ${methodStatusClass(m.status)}`}>{m.status}</span></td>
-                    <td className="px-3 py-3 text-muted-foreground">{m.conditions}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{m.lastValidated}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
-
+        </section>
+      ))}
     </Layout>
   );
 }

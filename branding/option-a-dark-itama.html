@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Option A — Dark ITAMA Style</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sage: #B8CDB8;
+      --sage-light: #D4E4D4;
+      --sage-muted: #E8F0E8;
+      --sage-dark: #8BAF8B;
+      --black: #000000;
+      --white: #FFFFFF;
+      --gray-300: #D4D4D4;
+      --gray-400: #A3A3A3;
+      --gray-500: #737373;
+      --gray-600: #525252;
+      --gray-700: #404040;
+      --gray-800: #262626;
+      --gray-900: #171717;
+      --red: #DC2626;
+      --red-muted: #991B1B;
+      --green-pass: #166534;
+      --green-pass-bg: #DCFCE7;
+      --red-fail-bg: #FEE2E2;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #111;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============ PAGE ============ */
+
+    .page {
+      margin: 20px auto;
+      background: var(--black);
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+      width: 297mm;
+      min-height: 167mm;
+    }
+
+    /* ============ COVER ============ */
+
+    .cover {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 64px 64px 48px;
+      min-height: 167mm;
+    }
+
+    .cover__logo {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 40px;
+    }
+
+    .cover__logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .cover__title {
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      max-width: 900px;
+      white-space: nowrap;
+    }
+
+    .cover__title .green {
+      color: var(--sage);
+    }
+
+    .cover__subtitle {
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--gray-400);
+      max-width: 480px;
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    .cover__footer {
+      display: flex;
+      gap: 48px;
+      font-size: 11px;
+      margin-top: auto;
+    }
+
+    .cover__footer-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .cover__footer-label {
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gray-600);
+      font-size: 9px;
+    }
+
+    .cover__footer-value {
+      color: var(--gray-400);
+    }
+
+    /* ============ CONTENT PAGE — ITAMA LAYOUT ============ */
+
+    .content-page {
+      padding: 48px 64px;
+      display: flex;
+      flex-direction: column;
+      min-height: 167mm;
+    }
+
+    .page-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--gray-500);
+      margin-bottom: 12px;
+    }
+
+    .page-rule {
+      height: 1px;
+      background: var(--gray-700);
+      margin-bottom: 48px;
+      width: 100%;
+    }
+
+    /* Two-column: big statement left, points right */
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: start;
+    }
+
+    .split__statement {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--white);
+    }
+
+    .split__statement em {
+      font-style: normal;
+      text-decoration: underline;
+      text-decoration-color: var(--sage);
+      text-underline-offset: 4px;
+    }
+
+    .split__points {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .point {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .point__chevron {
+      font-size: 18px;
+      color: var(--sage);
+      font-weight: 300;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .point__content {}
+
+    .point__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+
+    .point__desc {
+      font-size: 13px;
+      color: var(--gray-400);
+      line-height: 1.6;
+    }
+
+    /* ============ FULL-WIDTH CONTENT ============ */
+
+    .full-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .section-title {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      margin-bottom: 40px;
+    }
+
+    /* ============ QUOTE ============ */
+
+    .quote-page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 32px;
+    }
+
+    .big-quote {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--white);
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      margin-bottom: 24px;
+      max-width: 800px;
+      border-left: 3px solid var(--sage);
+      padding-left: 32px;
+    }
+
+    .big-quote__attr {
+      font-size: 13px;
+      color: var(--gray-500);
+      padding-left: 35px;
+    }
+
+    /* ============ METRICS ============ */
+
+    .metrics-grid {
+      display: grid;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .metrics-grid--2col { grid-template-columns: repeat(2, 1fr); }
+    .metrics-grid--4col { grid-template-columns: repeat(4, 1fr); }
+
+    .metric-card {
+      border-left: 3px solid var(--sage);
+      padding: 24px;
+    }
+
+    .metric-card--alert {
+      border-left-color: var(--red);
+    }
+
+    .metric-card__value {
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--white);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .metric-card__label {
+      font-size: 13px;
+      color: var(--gray-400);
+      line-height: 1.5;
+    }
+
+    /* ============ TIMELINE ============ */
+
+    .timeline {
+      display: flex;
+      gap: 0;
+      width: 100%;
+    }
+
+    .timeline__phase {
+      flex: 1;
+      padding: 24px;
+      border-top: 3px solid var(--gray-800);
+      position: relative;
+    }
+
+    .timeline__phase--active {
+      border-top-color: var(--sage);
+    }
+
+    .timeline__phase-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gray-600);
+      margin-bottom: 8px;
+    }
+
+    .timeline__phase-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+
+    .timeline__phase-desc {
+      font-size: 12px;
+      color: var(--gray-500);
+      line-height: 1.5;
+    }
+
+    .timeline__phase-time {
+      font-size: 11px;
+      color: var(--sage);
+      margin-top: 8px;
+    }
+
+    /* ============ NEXT STEPS ============ */
+
+    .next-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .next-step {
+      display: flex;
+      gap: 24px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--gray-800);
+      align-items: baseline;
+    }
+
+    .next-step:first-child {
+      border-top: 1px solid var(--gray-800);
+    }
+
+    .next-step__num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--sage);
+      width: 40px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .next-step__title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 2px;
+    }
+
+    .next-step__desc {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    /* ============ FOOTER ============ */
+
+    .page-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--gray-700);
+      letter-spacing: 0.04em;
+    }
+
+    /* ============ BACK COVER ============ */
+
+    .back-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 64px;
+      min-height: 167mm;
+    }
+
+    .back-page__logo {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 32px;
+    }
+
+    .back-page__logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .back-page__name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sage);
+      margin-bottom: 8px;
+    }
+
+    .back-page__tagline {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+
+    @media print {
+      body { background: black; }
+      .page { margin: 0; page-break-after: always; }
+      .page:last-child { page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====== COVER ====== -->
+  <div class="page">
+    <div class="cover">
+      <div class="cover__logo">
+        <img src="brand-logo-icon-dark.png" alt="Structured AI">
+      </div>
+      <h1 class="cover__title">Syska Hennessy × <span class="green">Structured AI</span></h1>
+      <p class="cover__subtitle">Deployment Strategy & Onboarding</p>
+      <div class="cover__footer">
+        <div class="cover__footer-item">
+          <span class="cover__footer-label">Prepared by</span>
+          <span class="cover__footer-value">Structured AI</span>
+        </div>
+        <div class="cover__footer-item">
+          <span class="cover__footer-label">Date</span>
+          <span class="cover__footer-value">March 2026</span>
+        </div>
+        <div class="cover__footer-item">
+          <span class="cover__footer-label">Classification</span>
+          <span class="cover__footer-value">Confidential</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== THE CHALLENGE — QUOTE ====== -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-label">The Challenge</div>
+      <div class="page-rule"></div>
+
+      <div class="quote-page">
+        <div class="big-quote">"We spend more time checking drawings than designing buildings. By Friday, people just stop checking."</div>
+        <div class="big-quote__attr">Michael Torres, Senior Electrical Engineer — Syska Hennessy</div>
+      </div>
+
+      <div class="page-footer">
+        <span>© 2026 Structured AI. Confidential.</span>
+        <span>Syska Hennessy — Client Kickoff Deck</span>
+        <span>2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== COST OF STATUS QUO — ITAMA SPLIT ====== -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-label">The Problem</div>
+      <div class="page-rule"></div>
+
+      <div class="split">
+        <div class="split__statement">
+          Manual QA is <em>burning</em> your senior engineers' time.
+        </div>
+        <div class="split__points">
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">30–45 min per drawing</div>
+              <div class="point__desc">Engineers skip checks under deadline pressure.</div>
+            </div>
+          </div>
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">2,000+ hours / year</div>
+              <div class="point__desc">Senior engineering time spent on manual review.</div>
+            </div>
+          </div>
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">10–20% of errors reach site</div>
+              <div class="point__desc">Become RFIs and change orders that delay the project.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>© 2026 Structured AI. Confidential.</span>
+        <span>Syska Hennessy — Client Kickoff Deck</span>
+        <span>3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== WHAT STRUCTURED AI DOES ====== -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-label">Structured AI</div>
+      <div class="page-rule"></div>
+
+      <div class="split">
+        <div class="split__statement">
+          AI agents that check every drawing in seconds, not hours.
+        </div>
+        <div class="split__points">
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">Automated 2D Drawing Checks</div>
+              <div class="point__desc">Upload sheets, get green/red pass/fail overlaid directly on the drawing.</div>
+            </div>
+          </div>
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">Runs Inside Your Tools</div>
+              <div class="point__desc">Revit, Word, Excel, SharePoint — no new platform to learn.</div>
+            </div>
+          </div>
+          <div class="point">
+            <span class="point__chevron">></span>
+            <div class="point__content">
+              <div class="point__title">Configurable to Your Standards</div>
+              <div class="point__desc">Building codes, firm standards, project-specific rules — all customisable.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>© 2026 Structured AI. Confidential.</span>
+        <span>Syska Hennessy — Client Kickoff Deck</span>
+        <span>4</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== DEPLOYMENT PLAN ====== -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-label">Deployment Plan</div>
+      <div class="page-rule"></div>
+
+      <div class="full-content">
+        <div class="section-title">Three phases. Full rollout in 12 weeks.</div>
+
+        <div class="timeline">
+          <div class="timeline__phase timeline__phase--active">
+            <div class="timeline__phase-label">Phase 1</div>
+            <div class="timeline__phase-title">Pilot</div>
+            <div class="timeline__phase-desc">Single discipline, 8 engineers. Configure checks, validate against your drawings.</div>
+            <div class="timeline__phase-time">Weeks 1–4</div>
+          </div>
+          <div class="timeline__phase">
+            <div class="timeline__phase-label">Phase 2</div>
+            <div class="timeline__phase-title">Expand</div>
+            <div class="timeline__phase-desc">Cross-discipline rollout. Add code compliance and standards enforcement.</div>
+            <div class="timeline__phase-time">Weeks 5–8</div>
+          </div>
+          <div class="timeline__phase">
+            <div class="timeline__phase-label">Phase 3</div>
+            <div class="timeline__phase-title">Full Rollout</div>
+            <div class="timeline__phase-desc">All 32 engineers. All disciplines. Full adoption tracking from day one.</div>
+            <div class="timeline__phase-time">Weeks 9–12</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>© 2026 Structured AI. Confidential.</span>
+        <span>Syska Hennessy — Client Kickoff Deck</span>
+        <span>5</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== NEXT STEPS ====== -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-label">Next Steps</div>
+      <div class="page-rule"></div>
+
+      <div class="full-content">
+        <div class="section-title">What happens this week.</div>
+
+        <div class="next-steps">
+          <div class="next-step">
+            <div class="next-step__num">01</div>
+            <div>
+              <div class="next-step__title">Confirm pilot group</div>
+              <div class="next-step__desc">8 engineers from electrical — names and access by Wednesday.</div>
+            </div>
+          </div>
+          <div class="next-step">
+            <div class="next-step__num">02</div>
+            <div>
+              <div class="next-step__title">Share 5 drawing sets</div>
+              <div class="next-step__desc">Recent project sheets for initial check configuration and tuning.</div>
+            </div>
+          </div>
+          <div class="next-step">
+            <div class="next-step__num">03</div>
+            <div>
+              <div class="next-step__title">Kick off configuration</div>
+              <div class="next-step__desc">Structured AI configures checks to Syska's standards. Takes 3 days.</div>
+            </div>
+          </div>
+          <div class="next-step">
+            <div class="next-step__num">04</div>
+            <div>
+              <div class="next-step__title">First live run</div>
+              <div class="next-step__desc">Pilot team runs their first automated check. Results reviewed together.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>© 2026 Structured AI. Confidential.</span>
+        <span>Syska Hennessy — Client Kickoff Deck</span>
+        <span>6</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== BACK COVER ====== -->
+  <div class="page">
+    <div class="back-page">
+      <div class="back-page__logo">
+        <img src="brand-logo-icon-dark.png" alt="Structured AI">
+      </div>
+      <div class="back-page__name">Structured AI</div>
+      <div class="back-page__tagline">AI Workforce for Design Engineering</div>
+    </div>
+  </div>
+
+</body>
+</html>

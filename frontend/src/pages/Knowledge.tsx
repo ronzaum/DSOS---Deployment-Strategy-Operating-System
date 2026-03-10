@@ -48,6 +48,21 @@ export default function Knowledge() {
     setExpandedSection((prev) => (prev === id ? null : id));
   };
 
+  const sections = useMemo(() => data?.sections || [], [data?.sections]);
+
+  // Pre-compute which sections match the search query (for dimming).
+  // Called before conditional return to satisfy React rules of hooks.
+  const matchSet = useMemo(() => {
+    if (!debouncedQuery) return null;
+    const matches = new Set<string>();
+    for (const s of sections) {
+      if (sectionHasMatch(s, debouncedQuery)) {
+        matches.add(s.id);
+      }
+    }
+    return matches;
+  }, [sections, debouncedQuery]);
+
   if (loading) {
     return (
       <Layout>
@@ -63,20 +78,6 @@ export default function Knowledge() {
       </Layout>
     );
   }
-
-  const sections = data.sections || [];
-
-  // Pre-compute which sections match the search query (for dimming)
-  const matchSet = useMemo(() => {
-    if (!debouncedQuery) return null;
-    const matches = new Set<string>();
-    for (const section of sections) {
-      if (sectionHasMatch(section, debouncedQuery)) {
-        matches.add(section.id);
-      }
-    }
-    return matches;
-  }, [sections, debouncedQuery]);
 
   const expandedSectionData = expandedSection
     ? sections.find((s) => s.id === expandedSection)
@@ -111,7 +112,7 @@ export default function Knowledge() {
           <div className={`grid gap-4 ${
             expandedSection
               ? "grid-cols-1 md:grid-cols-2"
-              : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
           }`}>
             {sections.map((section) => {
               const dimmed = matchSet !== null && !matchSet.has(section.id);

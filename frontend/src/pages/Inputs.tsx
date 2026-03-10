@@ -5,8 +5,10 @@ import {
   BarChart2,
   ClipboardList,
   FileText,
+  Lightbulb,
   Mail,
   Mic,
+  Plus,
   Upload,
   Users,
   Wand2,
@@ -39,15 +41,16 @@ import { Button } from "@/components/ui/button";
 
 // --- Constants ------------------------------------------------------------
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:3001";
+import { API_BASE } from "@/config/api";
 
-/** The five known clients, mirroring KNOWN_CLIENTS in api/parsers/inputs.js */
+/** Known clients, mirroring KNOWN_CLIENTS in api/parsers/inputs.js */
 const KNOWN_CLIENTS = [
   { slug: "syska_hennessy", name: "Syska Hennessy" },
   { slug: "gpd_group",      name: "GPD Group" },
   { slug: "auld_white",     name: "Auld & White" },
   { slug: "4creeks",        name: "4Creeks" },
   { slug: "sjb",            name: "SJB" },
+  { slug: "general",        name: "General / Field Notes" },
 ];
 
 // --- Types ----------------------------------------------------------------
@@ -302,6 +305,43 @@ export default function Inputs() {
     }
   };
 
+  // --- Quick capture state (033) ---
+  const [captureOpen,       setCaptureOpen]       = useState(false);
+  const [captureDesc,       setCaptureDesc]       = useState("");
+  const [captureType,       setCaptureType]       = useState("note");
+  const [captureDiscipline, setCaptureDiscipline] = useState("general");
+  const [captureClient,     setCaptureClient]     = useState("general");
+  const [capturing,         setCapturing]         = useState(false);
+
+  const handleCapture = async () => {
+    if (!captureDesc.trim()) return;
+    setCapturing(true);
+    try {
+      await apiPost("/api/inputs/capture", {
+        description: captureDesc.trim(),
+        type: captureType,
+        discipline: captureDiscipline,
+        client: captureClient,
+      });
+      toast.success("Signal captured");
+      queryClient.invalidateQueries({ queryKey: ["/api/inputs"] });
+
+      // Navigate to the relevant client's input list
+      openClient(captureClient);
+
+      // Reset form
+      setCaptureOpen(false);
+      setCaptureDesc("");
+      setCaptureType("note");
+      setCaptureDiscipline("general");
+      setCaptureClient("general");
+    } catch {
+      toast.error("Capture failed");
+    } finally {
+      setCapturing(false);
+    }
+  };
+
   // --- Render ---------------------------------------------------------------
 
   return (
@@ -377,6 +417,7 @@ export default function Inputs() {
             onSelectClient={openClient}
             apiFetch={apiFetch}
             openFile={openFile}
+            onNewSignal={() => setCaptureOpen(true)}
           />
         )}
       </div>
@@ -471,6 +512,103 @@ export default function Inputs() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* Quick capture modal (033) */}
+      <Dialog
+        open={captureOpen}
+        onOpenChange={(open) => { if (!open) setCaptureOpen(false); }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <Lightbulb className="h-4 w-4 text-amber-400" />
+              New Signal
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Description (required) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Description
+              </label>
+              <textarea
+                value={captureDesc}
+                onChange={e => setCaptureDesc(e.target.value)}
+                placeholder="Describe the signal, observation, or note…"
+                rows={3}
+                className="w-full rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-colors resize-none"
+              />
+            </div>
+
+            {/* Type selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Type
+              </label>
+              <Select value={captureType} onValueChange={setCaptureType}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["note", "checklist", "transcript", "meeting-notes", "email"].map(t => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Discipline selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Discipline
+              </label>
+              <Select value={captureDiscipline} onValueChange={setCaptureDiscipline}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["general", "mep", "structural", "civil", "architectural"].map(d => (
+                    <SelectItem key={d} value={d}>{d}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Client selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Client
+              </label>
+              <Select value={captureClient} onValueChange={setCaptureClient}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {KNOWN_CLIENTS.map(c => (
+                    <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setCaptureOpen(false)}
+              disabled={capturing}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCapture}
+              disabled={!captureDesc.trim() || capturing}
+            >
+              {capturing ? "Saving…" : "Capture Signal"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
@@ -527,7 +665,7 @@ function TranslationsView({
 
   // --- Data fetching -------------------------------------------------------
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [trResult, covResult] = await Promise.all([
         apiFetch<{ translations: CrossClientTranslationRow[] }>("/api/inputs/translations"),
@@ -540,12 +678,11 @@ function TranslationsView({
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchData]);
 
   /** Re-fetches both endpoints after a translation is created. */
   const refreshData = async () => {
@@ -878,7 +1015,7 @@ function BriefView({
   // Push-to-Linear in-flight state, keyed by item id
   const [pushing,     setPushing]     = useState<Record<string, boolean>>({});
 
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     try {
       const result = await apiFetch<{ items: BriefItem[] }>("/api/inputs/brief");
       setItems(result?.items ?? []);
@@ -887,12 +1024,11 @@ function BriefView({
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchItems();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchItems]);
 
   // When the sheet closes, refresh so any push/notes changes are reflected
   const handleSheetClose = () => {
@@ -1311,7 +1447,7 @@ function AnalyseView({
 
   // --- Data fetching -------------------------------------------------------
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [anResult, covResult] = await Promise.all([
         apiFetch<{ analyses: AnalysisRow[] }>("/api/inputs/analyse"),
@@ -1324,12 +1460,11 @@ function AnalyseView({
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [apiFetch]);
 
   useEffect(() => {
     fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchData]);
 
   const refreshData = async () => {
     try {
@@ -1655,12 +1790,14 @@ function AllClientsView({
   onSelectClient,
   apiFetch,
   openFile,
+  onNewSignal,
 }: {
   data:           InputsData;
   loading:        boolean;
   onSelectClient: (slug: string) => void;
   apiFetch:       <T>(path: string) => Promise<T | null>;
   openFile:       (slug: string, filename: string) => void;
+  onNewSignal:    () => void;
 }) {
   const total = data.clients.reduce((sum, c) => sum + c.inputCount, 0);
 
@@ -1738,14 +1875,24 @@ function AllClientsView({
         <p className="text-xs text-muted-foreground/60 font-mono">
           Checklists, transcripts, meeting notes. Drag a file anywhere to upload.
         </p>
-        <Button
-          variant={compareMode ? "secondary" : "outline"}
-          size="sm"
-          className="text-xs shrink-0"
-          onClick={compareMode ? exitCompare : () => setCompareMode(true)}
-        >
-          {compareMode ? "Exit compare" : "Compare"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            className="text-xs shrink-0"
+            onClick={onNewSignal}
+          >
+            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            New Signal
+          </Button>
+          <Button
+            variant={compareMode ? "secondary" : "outline"}
+            size="sm"
+            className="text-xs shrink-0"
+            onClick={compareMode ? exitCompare : () => setCompareMode(true)}
+          >
+            {compareMode ? "Exit compare" : "Compare"}
+          </Button>
+        </div>
       </div>
 
       {/* Search bar (021) — hidden in compare mode */}
@@ -1993,7 +2140,8 @@ function ClientCardButton({
       className="text-left rounded-md border border-border bg-card p-4 space-y-2.5 hover:bg-secondary/40 hover:border-primary/40 transition-colors group"
     >
       {/* Name */}
-      <p className="font-medium text-foreground group-hover:text-primary transition-colors">
+      <p className="font-medium text-foreground group-hover:text-primary transition-colors flex items-center gap-2">
+        {client.slug === "general" && <Lightbulb className="h-4 w-4 text-amber-400 shrink-0" />}
         {client.name}
       </p>
 

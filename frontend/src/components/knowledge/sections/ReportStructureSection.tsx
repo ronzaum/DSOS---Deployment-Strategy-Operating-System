@@ -5,7 +5,7 @@ interface SkeletonSection {
   id: number;
   label: string;
   detail: string;
-  fields?: any[];
+  fields?: Record<string, unknown>[];
   bullets?: string[];
   note?: string;
   goodExample?: string;
@@ -14,11 +14,11 @@ interface SkeletonSection {
 
 interface ReportData {
   skeleton: SkeletonSection[];
-  classificationSystems?: any[];
-  variations?: any[];
-  goodVsBad?: { qualities: any[]; failures: any[] } | null;
+  classificationSystems?: Record<string, unknown>[];
+  variations?: Record<string, unknown>[];
+  goodVsBad?: { qualities: Record<string, unknown>[]; failures: Record<string, unknown>[] } | null;
   digitalTransition?: string;
-  aiValue?: any[];
+  aiValue?: Record<string, unknown>[];
 }
 
 interface ReportStructureSectionProps {
@@ -86,8 +86,8 @@ export function ReportStructureSection({ data, searchQuery }: ReportStructureSec
                   Field Requirements
                 </h5>
                 <div className="text-xs text-muted-foreground space-y-1 border border-border rounded p-3">
-                  {selected.fields.map((field: any, i: number) => (
-                    <div key={i} className="flex gap-3 py-1 border-b border-border/30 last:border-0">
+                  {selected.fields.map((field: Record<string, unknown>, i: number) => (
+                    <div key={`field-${i}-${Object.keys(field)[0]}`} className="flex gap-3 py-1 border-b border-border/30 last:border-0">
                       {Object.entries(field).map(([key, val]) => (
                         <span key={key} className="min-w-0">
                           <span className="text-muted-foreground/50">{key}:</span>{" "}
@@ -103,8 +103,8 @@ export function ReportStructureSection({ data, searchQuery }: ReportStructureSec
             {/* Bullet points */}
             {selected.bullets && selected.bullets.length > 0 && (
               <ul className="text-sm text-muted-foreground space-y-1">
-                {selected.bullets.map((bullet, i) => (
-                  <li key={i} className="flex items-start gap-1.5">
+                {selected.bullets.map((bullet) => (
+                  <li key={bullet} className="flex items-start gap-1.5">
                     <span className="text-muted-foreground/60 mt-0.5">·</span>
                     {bullet}
                   </li>

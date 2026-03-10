@@ -102,8 +102,8 @@ export function StakeholderMapSection({ data, searchQuery }: StakeholderMapSecti
             <div className="space-y-1.5">
               <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">DS Talking Points</h5>
               <ul className="text-sm text-muted-foreground space-y-1">
-                {selected.talkingPoints.map((point, i) => (
-                  <li key={i} className="flex items-start gap-2">
+                {selected.talkingPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2">
                     <span className="text-primary mt-0.5 shrink-0">+</span>
                     {point}
                   </li>
@@ -114,8 +114,8 @@ export function StakeholderMapSection({ data, searchQuery }: StakeholderMapSecti
             <div className="space-y-1.5">
               <h5 className="text-xs font-medium text-foreground/70 uppercase tracking-wide">Common Friction Points</h5>
               <ul className="text-sm text-muted-foreground space-y-1">
-                {selected.frictionPoints.map((point, i) => (
-                  <li key={i} className="flex items-start gap-2">
+                {selected.frictionPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2">
                     <span className="text-destructive mt-0.5 shrink-0">-</span>
                     {point}
                   </li>

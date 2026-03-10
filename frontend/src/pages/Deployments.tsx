@@ -1,12 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
   Rocket,
   AlertTriangle,
   ArrowUpRight,
   Check,
+  CheckCircle,
   ChevronDown,
   ChevronRight,
+  Clock,
   FileDown,
   Hash,
   HelpCircle,
@@ -101,11 +104,21 @@ interface ClientTimeline {
   phases: Array<{ name: string; status: string }>;
 }
 
+interface ActionPlan {
+  clientSlug: string;
+  clientName: string;
+  date: string;
+  status: string;
+  deadline: string;
+  body: string;
+}
+
 interface DeploymentsData {
   clients: ClientTimeline[];
   features: Feature[];
   priorityQueue: PriorityClient[];
   risks: Risk[];
+  actionPlans: ActionPlan[];
 }
 
 // Translation items from the Inputs layer (for request queue)
@@ -150,7 +163,7 @@ const KNOWN_CLIENTS = [
   { slug: "syska_hennessy", name: "Syska Hennessy" },
   { slug: "gpd_group", name: "GPD Group" },
   { slug: "auld_white", name: "Auld & White" },
-  { slug: "four_creeks", name: "4Creeks" },
+  { slug: "4creeks", name: "4Creeks" },
   { slug: "sjb", name: "SJB" },
 ];
 
@@ -200,7 +213,7 @@ const CLIENT_DISCIPLINES: Record<string, string[]> = {
   syska_hennessy: ["MEP"],
   gpd_group: ["MEP", "Structural"],
   auld_white: ["Structural"],
-  four_creeks: ["Civil"],
+  "4creeks": ["Civil"],
   sjb: ["Architectural"],
 };
 
@@ -208,7 +221,7 @@ const SLACK_CHANNELS: Record<string, string> = {
   syska_hennessy: "#deployments-syska",
   gpd_group: "#deployments-gpd",
   auld_white: "#deployments-auld",
-  four_creeks: "#deployments-4creeks",
+  "4creeks": "#deployments-4creeks",
   sjb: "#deployments-sjb",
 };
 
@@ -566,6 +579,193 @@ function ActionPlanDisplay({
   );
 }
 
+// --- Action Plans Section (persistent list below priority queue) ------------
+
+function ActionPlansSection({
+  actionPlans,
+  onRefresh,
+}: {
+  actionPlans: ActionPlan[];
+  onRefresh: () => void;
+}) {
+  const { apiPost } = useAuth();
+  const [showArchive, setShowArchive] = useState(false);
+  const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set());
+
+  // Split into active (Open + In Progress) and archived (Completed)
+  const activePlans = actionPlans.filter(p => p.status !== "Completed");
+  const archivedPlans = actionPlans.filter(p => p.status === "Completed");
+
+  // Status cycling: Open → In Progress → Completed
+  const nextStatus = (current: string) => {
+    if (current === "Open") return "In Progress";
+    if (current === "In Progress") return "Completed";
+    return "Open";
+  };
+
+  const handleStatusClick = useCallback(async (plan: ActionPlan) => {
+    if (plan.clientSlug === "general") {
+      toast.info("General plans are read-only");
+      return;
+    }
+    const newStatus = nextStatus(plan.status);
+    const result = await apiPost("/api/deployments/action-plans/status", {
+      clientSlug: plan.clientSlug,
+      date: plan.date,
+      status: newStatus,
+    });
+    if (result) {
+      onRefresh();
+    } else {
+      toast.error("Failed to update action plan status");
+    }
+  }, [apiPost, onRefresh]);
+
+  const toggleExpand = (date: string) => {
+    setExpandedDates(prev => {
+      const next = new Set(prev);
+      if (next.has(date)) next.delete(date);
+      else next.add(date);
+      return next;
+    });
+  };
+
+  // Deadline urgency coloring
+  const deadlineClass = (deadline: string) => {
+    if (!deadline) return "text-muted-foreground";
+    const now = new Date();
+    const dl = new Date(deadline);
+    if (isNaN(dl.getTime())) return "text-muted-foreground";
+    const daysLeft = Math.ceil((dl.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (daysLeft < 0) return "text-red-400";
+    if (daysLeft <= 3) return "text-amber-400";
+    return "text-muted-foreground";
+  };
+
+  // Format datetime for display
+  const formatDate = (date: string) => {
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return date;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+
+  // Status badge styling
+  const statusBadge = (status: string, clickable: boolean, onClick?: () => void) => {
+    const base = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors";
+    const styles: Record<string, string> = {
+      Open: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
+      "In Progress": "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+      Completed: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+    };
+    const cls = `${base} ${styles[status] || styles.Open} ${clickable ? "cursor-pointer hover:opacity-80" : ""}`;
+
+    return (
+      <span className={cls} onClick={onClick}>
+        {status === "Completed" && <CheckCircle className="h-3 w-3" />}
+        {status === "In Progress" && <Clock className="h-3 w-3" />}
+        {status}
+      </span>
+    );
+  };
+
+  const renderCard = (plan: ActionPlan, clickable: boolean) => {
+    const isExpanded = expandedDates.has(plan.date);
+    const isGeneral = plan.clientSlug === "general";
+    const clientDisplay = isGeneral
+      ? "General"
+      : KNOWN_CLIENTS.find(c => c.slug === plan.clientSlug)?.name || plan.clientName;
+    const isFromIntake = plan.body.includes("**Source:** Intake");
+
+    return (
+      <div
+        key={`${plan.clientSlug}-${plan.date}`}
+        className="rounded-md border border-border bg-secondary/30 p-3 space-y-2"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
+              isGeneral
+                ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
+                : "bg-foreground/5 border-border text-muted-foreground"
+            }`}>
+              {clientDisplay}
+            </span>
+            {isFromIntake && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-violet-500/10 border border-violet-500/20 text-violet-400 uppercase tracking-wider">
+                <Sparkles className="h-2.5 w-2.5" />
+                From Intake
+              </span>
+            )}
+            <span className="text-[10px] text-muted-foreground">{formatDate(plan.date)}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {plan.deadline && (
+              <span className={`text-[10px] ${deadlineClass(plan.deadline)}`}>
+                Due {formatDate(plan.deadline)}
+              </span>
+            )}
+            {statusBadge(plan.status, clickable && !isGeneral, clickable && !isGeneral ? () => handleStatusClick(plan) : undefined)}
+          </div>
+        </div>
+        <button
+          className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+          onClick={() => toggleExpand(plan.date)}
+        >
+          {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {isExpanded ? "Collapse" : "View plan"}
+        </button>
+        {isExpanded && (
+          <div className="text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed border-t border-border pt-2 mt-1">
+            {plan.body}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (actionPlans.length === 0) return null;
+
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-4">
+        <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider flex items-center gap-2">
+          <Layers className="h-4 w-4" />
+          Action Plans
+        </h2>
+        <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-foreground/10 text-[10px] font-semibold text-muted-foreground">
+          {actionPlans.length}
+        </span>
+      </div>
+
+      {/* Active plans */}
+      {activePlans.length > 0 && (
+        <div className="space-y-2 mb-4">
+          {activePlans.map(plan => renderCard(plan, true))}
+        </div>
+      )}
+
+      {/* Archive fold */}
+      {archivedPlans.length > 0 && (
+        <div>
+          <button
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
+            onClick={() => setShowArchive(!showArchive)}
+          >
+            <Archive className="h-3.5 w-3.5" />
+            {showArchive ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            Archive ({archivedPlans.length})
+          </button>
+          {showArchive && (
+            <div className="space-y-2">
+              {archivedPlans.map(plan => renderCard(plan, false))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // --- Phase transition proof gate modal --------------------------------------
 
 function PhaseGateModal({
@@ -698,11 +898,13 @@ function PhaseGateModal({
 function DeploymentBoard({
   priorityQueue,
   risks,
+  actionPlans,
   searchQuery,
   onRefresh,
 }: {
   priorityQueue: PriorityClient[];
   risks: Risk[];
+  actionPlans: ActionPlan[];
   searchQuery: string;
   onRefresh: () => void;
 }) {
@@ -1068,6 +1270,9 @@ function DeploymentBoard({
           </div>
         )}
       </section>
+
+      {/* Action Plans (persistent list) */}
+      <ActionPlansSection actionPlans={actionPlans} onRefresh={onRefresh} />
 
       {/* Phase Gate Modal */}
       <PhaseGateModal
@@ -1741,7 +1946,7 @@ function FeatureTracker({
 
 export default function Deployments() {
   const queryClient = useQueryClient();
-  const { apiFetch } = useAuth();
+  const { apiFetch, apiPost, apiDownload } = useAuth();
   const { data, loading } = useApiData<DeploymentsData>(
     "/api/deployments",
     FALLBACK_DEPLOYMENTS
@@ -1755,6 +1960,29 @@ export default function Deployments() {
 
   // Translations data for the request queue (fetched once, refreshed on demand)
   const [translations, setTranslations] = useState<Translation[]>([]);
+
+  // Weekly brief generation
+  const [briefStyle, setBriefStyle] = useState("A");
+  const [briefGenerating, setBriefGenerating] = useState(false);
+
+  const handleGenerateBrief = useCallback(async () => {
+    setBriefGenerating(true);
+    try {
+      const result = await apiPost<{ id: string; pdfUrl: string }>("/api/assets/generate-brief", { style: briefStyle });
+      if (result?.pdfUrl) {
+        const styleLabels: Record<string, string> = { A: "Dashboard", B: "Narrative", C: "Action", D: "Full" };
+        const filename = `weekly-brief-${styleLabels[briefStyle]?.toLowerCase() || briefStyle}-${new Date().toISOString().slice(0, 10)}.pdf`;
+        await apiDownload(result.pdfUrl, filename);
+        toast.success("Weekly Deployment Brief generated");
+      } else {
+        toast.error("Brief generation failed");
+      }
+    } catch {
+      toast.error("Brief generation failed");
+    } finally {
+      setBriefGenerating(false);
+    }
+  }, [briefStyle, apiPost, apiDownload]);
 
   // Fetch translations when Feature Tracker tab is active
   useEffect(() => {
@@ -1831,14 +2059,32 @@ export default function Deployments() {
             />
           </div>
           {activeTab === "board" && (
-            <Button
-              variant="outline"
-              className="h-9 text-xs gap-2 shrink-0"
-              onClick={() => toast("Coming in Part 3 — Assets")}
-            >
-              <FileDown className="h-4 w-4" />
-              Generate Weekly Deployment Brief
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Select value={briefStyle} onValueChange={setBriefStyle}>
+                <SelectTrigger className="h-9 w-[130px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="A">Dashboard</SelectItem>
+                  <SelectItem value="B">Narrative</SelectItem>
+                  <SelectItem value="C">Action</SelectItem>
+                  <SelectItem value="D">Full</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                variant="outline"
+                className="h-9 text-xs gap-2"
+                onClick={handleGenerateBrief}
+                disabled={briefGenerating}
+              >
+                {briefGenerating ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileDown className="h-4 w-4" />
+                )}
+                {briefGenerating ? "Generating…" : "Generate Weekly Brief"}
+              </Button>
+            </div>
           )}
         </div>
 
@@ -1886,6 +2132,7 @@ export default function Deployments() {
           <DeploymentBoard
             priorityQueue={data.priorityQueue}
             risks={data.risks}
+            actionPlans={data.actionPlans || []}
             searchQuery={searchQuery}
             onRefresh={handleRefresh}
           />

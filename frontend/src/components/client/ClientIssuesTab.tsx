@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useApiData } from "@/hooks/useApiData";
+import { toast } from "sonner";
+import { PlaybookCalloutGroup, type PlaybookPattern } from "@/components/PlaybookCallout";
 import type { ClientApiResponse, ClientIssue } from "@/types/client";
 
 const severityClass: Record<string, string> = { blocking: "badge-blocking", degrading: "badge-degrading", minor: "badge-minor" };
@@ -13,8 +16,31 @@ function Placeholder() {
   );
 }
 
+/** Match playbook resolution patterns to an issue by client name or category */
+function matchPatternsForIssue(
+  issue: ClientIssue,
+  clientName: string,
+  resolutionPatterns: PlaybookPattern[],
+): PlaybookPattern[] {
+  const nameLower = clientName.toLowerCase();
+  const issueCat = (issue.category || "").toLowerCase();
+
+  return resolutionPatterns.filter((p) => {
+    const srcMatch = p.source?.toLowerCase().includes(nameLower);
+    const catMatch = issueCat && (
+      (p.category || "").toLowerCase().includes(issueCat)
+      || (p.issueCategory || "").toLowerCase().includes(issueCat)
+    );
+    return srcMatch || catMatch;
+  });
+}
+
+const EMPTY_PLAYBOOK = { resolutionPatterns: [], deploymentPatterns: [] };
+
 export function ClientIssuesTab({ client }: { client: ClientApiResponse }) {
   const { apiPost } = useAuth();
+  const { data: playbook } = useApiData<{ resolutionPatterns: PlaybookPattern[]; deploymentPatterns: PlaybookPattern[] }>("/api/playbook", EMPTY_PLAYBOOK);
+  const allPatterns = [...(playbook.resolutionPatterns || []), ...(playbook.deploymentPatterns || [])];
   const issues = client.issueLog || [];
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -38,8 +64,8 @@ export function ClientIssuesTab({ client }: { client: ClientApiResponse }) {
       });
       setShowModal(false);
       setFormData({ title: "", severity: "minor", category: "General", description: "" });
-    } catch (err) {
-      console.error("Failed to add issue:", err);
+    } catch {
+      toast.error("Failed to add issue");
     }
     setSaving(false);
   };
@@ -99,6 +125,11 @@ export function ClientIssuesTab({ client }: { client: ClientApiResponse }) {
                   {issue.crossClientScan && <div><span className="text-muted-foreground">Cross-Client Scan:</span> <span className="text-foreground">{issue.crossClientScan}</span></div>}
                   {issue.playbookUpdate && <div><span className="text-muted-foreground">Playbook Update:</span> <span className="text-foreground">{issue.playbookUpdate}</span></div>}
                   {issue.prevention && <div><span className="text-muted-foreground">Prevention:</span> <span className="text-foreground">{issue.prevention}</span></div>}
+                  {/* Matched playbook patterns */}
+                  <PlaybookCalloutGroup
+                    patterns={matchPatternsForIssue(issue, client.name, allPatterns)}
+                    label="Related Patterns"
+                  />
                 </div>
               )}
             </div>

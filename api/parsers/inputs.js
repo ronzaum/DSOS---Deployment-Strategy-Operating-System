@@ -12,17 +12,7 @@ const fs   = require('fs');
 const path = require('path');
 const { parseTable } = require('./utils');
 
-/**
- * Map of known client slugs → display names.
- * Matches the slugs used as subdirectory names under data/inputs/.
- */
-const KNOWN_CLIENTS = {
-  syska_hennessy: 'Syska Hennessy',
-  gpd_group:      'GPD Group',
-  auld_white:     'Auld & White',
-  '4creeks':      '4Creeks',
-  sjb:            'SJB',
-};
+const { KNOWN_CLIENTS } = require('../config/clients');
 
 /**
  * Parse data/inputs/index.md into an array of input rows.

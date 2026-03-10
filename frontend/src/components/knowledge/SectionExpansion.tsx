@@ -8,7 +8,7 @@ import { ClientSegmentationSection } from "./sections/ClientSegmentationSection"
 
 interface SectionExpansionProps {
   sectionId: string;
-  data: any;
+  data: Record<string, unknown>;
   searchQuery?: string;
 }
 
@@ -39,10 +39,12 @@ export function SectionExpansion({ sectionId, data, searchQuery }: SectionExpans
       case "client-types":
         return <ClientSegmentationSection data={data} searchQuery={searchQuery} />;
       case "stakeholders":
+      case "stakeholder-personas":
         return <StakeholderMapSection data={data} searchQuery={searchQuery} />;
       case "report-structure":
         return <ReportStructureSection data={data} searchQuery={searchQuery} />;
       case "success-questions":
+      case "deployment-questions":
         return <SuccessQuestionsSection data={data} searchQuery={searchQuery} />;
       default:
         return (

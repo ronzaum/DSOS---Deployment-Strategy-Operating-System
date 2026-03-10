@@ -1,189 +1,611 @@
-# AEC Domain — Knowledge Base
-# Layer 1: Industry Knowledge
-# Last Updated: 2026-03-08
+# AEC Domain Knowledge
+
+This document provides operational domain knowledge for deploying AI tools, automation systems, and operational platforms within Architecture, Engineering, and Construction (AEC) firms. It explains how projects are structured, how firms operate, and where coordination failures occur. The focus is on deployment strategy: understanding where data flows, who owns decisions, and where automation can provide measurable value.
 
 ---
 
-## Overview
+# Industry Structure
 
-Architecture, Engineering, and Construction (AEC) is a $13+ trillion global industry. It encompasses the design, engineering, construction, and operation of the built environment — buildings, infrastructure, roads, bridges, utilities, and everything humans construct.
+## Project Lifecycle Phases
 
-Structured AI operates in the design phase of AEC, specifically at the intersection of design engineering and quality assurance.
+AEC projects follow a structured lifecycle that moves from concept through construction and eventually building operations. Each phase increases the level of detail and coordination required between disciplines.
 
----
-
-## 1. Industry Structure
-
-### The Project Lifecycle
-```
-Planning → Design → Construction → Operations
-    ↓          ↓           ↓             ↓
- Owner     Architects   Contractors   Facility
- needs     Engineers    Builders      Managers
-           Consultants  Trades
-```
-
-### Where Structured AI Plays
-**Design phase** — specifically the quality assurance and compliance checking process that happens between design production and construction handoff. This is where drawings are reviewed, errors are caught (or missed), and construction documents are finalized.
-
-### Key Players
-| Role | What They Do | Relationship to Structured AI |
-|------|-------------|-------------------------------|
-| **Owner / Developer** | Commissions the project. Sets budget and timeline | End beneficiary — better QA/QC = fewer change orders |
-| **Architect** | Designs the building. Produces architectural drawings | Potential user — architectural QA/QC checks |
-| **MEP Engineer** | Designs mechanical, electrical, plumbing systems | Primary user — MEP QA/QC is core product |
-| **Structural Engineer** | Designs structural system (beams, columns, foundations) | Future user — structural QA/QC in development |
-| **Civil Engineer** | Designs site, grading, utilities, stormwater | Future user — civil QA/QC in early deployment |
-| **General Contractor** | Builds the project. Reviews design documents | User — contractor drawing review (AWC) |
-| **Subcontractor** | Executes specific trades (electrical, HVAC, plumbing) | End beneficiary — better drawings = less rework |
-| **Building Official / Code Inspector** | Reviews for code compliance. Issues permits | Structured AI helps pass their review |
+| Phase | Description | Typical Outputs | Key Stakeholders |
+|---|---|---|---|
+| Planning / Feasibility | Determine project viability | Site studies, zoning analysis, feasibility reports | Owner, developer |
+| Schematic Design (SD) | Early design concept | Concept plans, massing models | Architect |
+| Design Development (DD) | Technical definition of systems | Coordinated models, system layouts | Architect, engineers |
+| Construction Documents (CD) | Detailed drawings for construction | Full drawing sets, specifications | Design team |
+| Construction Administration (CA) | Oversight during construction | RFIs, site reports, submittal reviews | Architect, contractor |
+| Operations | Building use and maintenance | Asset databases, maintenance schedules | Owner, facility manager |
 
 ---
 
-## 2. Discipline Relationships
+## Planning / Feasibility
 
-### How Disciplines Interact
-```
-Architecture (spatial design, aesthetics, program)
-    ↕ coordinates with
-Structural Engineering (holds up the building)
-    ↕ coordinates with
-MEP Engineering (makes the building work)
-    ↕ coordinates with
-Civil Engineering (connects the building to the site)
-```
+This phase determines whether a project is financially and technically viable.
 
-### Cross-Discipline Pain Points (Why Coordination Matters)
-| Conflict Type | Example | Cost if Missed |
-|--------------|---------|----------------|
-| MEP vs Structural | Duct routed through a structural beam | $10K-$200K change order |
-| MEP vs Architecture | Electrical panel placed behind a door swing | $5K-$50K relocation |
-| Structural vs Civil | Foundation depth conflicts with utility easement | $50K-$500K redesign |
-| Architecture vs Civil | Building footprint doesn't fit site grading | $20K-$100K site redesign |
-| MEP vs MEP (internal) | Electrical conduit conflicts with plumbing pipe | $5K-$20K rerouting |
+Typical activities include:
 
-### The Coordination Meeting
-Weekly meeting where discipline leads overlay their drawings and identify conflicts. This is the primary coordination mechanism in most firms. Structured AI's cross-discipline review aims to catch these conflicts continuously, not just weekly.
+- zoning and land-use analysis  
+- environmental constraints assessment  
+- early financial feasibility models  
+- development program definition  
+
+Deliverables commonly include:
+
+- site studies  
+- early massing models  
+- high-level cost estimates  
+
+Operational insight:
+
+Most design information is uncertain at this stage. Automation tools must support rapid iteration rather than strict compliance validation.
 
 ---
 
-## 3. Common Pain Points in AEC
+## Schematic Design (SD)
 
-### For Design Engineers
-1. **30%+ time on grunt work** — manual documentation, report formatting, QA checklists, code lookup
-2. **Code compliance from memory** — NEC is 1,000+ pages. No engineer knows every article
-3. **Cross-discipline blind spots** — each discipline checks their own work but not others'
-4. **Deadline pressure** — QA/QC is the first thing cut when projects run late
-5. **Junior engineer ramp-up** — takes 3-5 years to develop the "eye" for catching errors
+The design concept begins to take shape.
 
-### For Contractors
-1. **Reviewing others' work** — contractors receive drawings they didn't produce. Must find errors before building
-2. **RFI overhead** — every error found = RFI = 2-5 day turnaround = schedule delay
-3. **Bid risk** — missing details in drawings = assumptions in estimates = margin risk
-4. **Change orders** — errors found during construction = change orders = cost overruns
+Typical outputs:
 
-### For Firm Leadership
-1. **Liability** — errors in design documents create professional liability exposure
-2. **Reputation** — repeated errors damage client relationships and win rates
-3. **Efficiency** — QA/QC is essential but non-billable time. Reducing QA/QC time improves margins
-4. **Talent** — engineers want to design, not check. QA/QC grunt work drives turnover
+- basic floor plans  
+- conceptual building systems  
+- early structural strategy  
+- envelope and massing concepts  
+
+Coordination risk begins here because engineers work with incomplete architectural information.
+
+AI deployment opportunities include:
+
+- early code compliance screening  
+- massing and density analysis  
+- concept-level energy modeling  
 
 ---
 
-## 4. Industry Language Glossary
+## Design Development (DD)
 
-### Documents
+Systems become technically defined and coordinated.
+
+Typical activities include:
+
+- structural sizing  
+- mechanical equipment selection  
+- electrical distribution strategies  
+- façade system definition  
+
+Key deliverables:
+
+- coordinated BIM models  
+- refined cost estimates  
+- updated specifications  
+
+Risk increases due to the volume of information generated across disciplines.
+
+Automation opportunities:
+
+- BIM model rule checking  
+- clash detection validation  
+- system performance analysis  
+
+---
+
+## Construction Documents (CD)
+
+This phase produces the detailed drawings required for construction.
+
+Typical documentation includes:
+
+- architectural drawings  
+- structural framing plans  
+- mechanical layouts  
+- electrical distribution diagrams  
+- plumbing diagrams  
+- detailed specifications  
+
+The goal is to remove ambiguity before construction begins.
+
+Common failure modes include:
+
+- inconsistent annotations  
+- missing details  
+- coordination conflicts between disciplines  
+
+AI tools are highly effective in this phase for:
+
+- drawing QA  
+- specification validation  
+- code rule automation  
+
+---
+
+## Construction Administration (CA)
+
+During construction, the design team oversees implementation.
+
+Typical processes include:
+
+| Process | Description |
+|---|---|
+| RFI (Request for Information) | Contractor questions about unclear drawings |
+| Submittals | Contractor product documentation requiring approval |
+| Site inspections | Architect verifies construction quality |
+| Change orders | Modifications to project scope |
+
+Operational reality:
+
+Large projects can generate thousands of RFIs and submittals.
+
+AI deployment opportunities:
+
+- document search automation  
+- RFI classification and routing  
+- submittal comparison  
+
+---
+
+## Operations
+
+Once construction is complete, the building enters its operational lifecycle.
+
+Activities include:
+
+- maintenance scheduling  
+- equipment replacement planning  
+- renovation planning  
+- facility management  
+
+Digital twin systems increasingly connect design data with operational systems.
+
+---
+
+# Key Players in AEC Projects
+
+| Role | Responsibility | Primary Risk |
+|---|---|---|
+| Owner / Developer | Project funding and objectives | Budget overruns |
+| Architect | Design leadership and coordination | Design liability |
+| Structural Engineer | Structural safety | Structural failure |
+| MEP Engineer | Building systems design | Coordination conflicts |
+| Civil Engineer | Site infrastructure | Drainage or utility issues |
+| Contractor | Construction execution | Cost and schedule overruns |
+| Construction Manager | Project delivery oversight | Coordination breakdown |
+
+---
+
+## Owner / Developer
+
+The owner defines the project program and provides funding.
+
+Typical responsibilities:
+
+- defining project goals  
+- selecting consultants  
+- approving budgets and schedules  
+
+Owners often lack technical expertise and rely heavily on consultants.
+
+---
+
+## Architect
+
+Architects usually lead the design process and coordinate consultants.
+
+Responsibilities include:
+
+- overall design leadership  
+- consultant coordination  
+- drawing production  
+- code compliance oversight  
+
+Architects act as the primary information hub during design.
+
+---
+
+## Engineering Consultants
+
+Engineering disciplines provide technical systems design.
+
+Major types include:
+
+- structural engineering  
+- mechanical engineering  
+- electrical engineering  
+- plumbing engineering  
+- civil engineering  
+
+Each discipline produces its own drawing set.
+
+---
+
+## Contractor
+
+Contractors manage construction execution.
+
+Responsibilities include:
+
+- scheduling construction activities  
+- procuring materials  
+- managing subcontractors  
+- coordinating site operations  
+
+Contractors depend heavily on clear and complete design documentation.
+
+---
+
+## Construction Manager
+
+Construction managers oversee the delivery process.
+
+Responsibilities include:
+
+- cost control  
+- schedule management  
+- subcontractor coordination  
+
+They are often involved early in complex projects.
+
+---
+
+# Where Coordination Breaks Down
+
+Coordination failures typically occur at three interfaces.
+
+### Architecture ↔ Engineering
+
+Common problems:
+
+- incomplete architectural details  
+- inconsistent design assumptions  
+
+Example:
+
+A change to ceiling height requires redesign of mechanical duct routing.
+
+---
+
+### Engineering ↔ Engineering
+
+Engineering disciplines often design independently.
+
+Typical conflicts include:
+
+- mechanical ducts intersecting structural beams  
+- electrical equipment rooms undersized  
+
+---
+
+### Design ↔ Construction
+
+Contractors frequently discover issues not identified during design.
+
+Examples include:
+
+- constructability problems  
+- missing specifications  
+- dimensional conflicts  
+
+---
+
+# Firm Type Segmentation
+
+| Firm Type | Size Range | Typical Contract | Entry Point | Key Risk |
+|---|---|---|---|---|
+| Architecture | 10–500 staff | Design services agreement | Concept design | Coordination complexity |
+| MEP Engineering | 5–300 staff | Engineering services contract | Design development | System routing conflicts |
+| Structural Engineering | 5–200 staff | Engineering consultancy | Early design | Structural constraints |
+| Civil Engineering | 5–200 staff | Infrastructure design | Site planning | Regulatory approvals |
+| Multi-Discipline | 200–5000 staff | Integrated services contract | Multiple phases | Organizational complexity |
+
+---
+
+## Architecture Firms
+
+Typical characteristics:
+
+- design-focused culture  
+- responsible for coordination across consultants  
+- heavy drawing production workload  
+
+Operational challenges:
+
+- managing consultant information flows  
+- maintaining drawing consistency across hundreds of sheets  
+
+---
+
+## MEP Engineering Firms
+
+MEP systems represent the most spatially complex building systems.
+
+Typical deliverables include:
+
+- HVAC layouts  
+- electrical distribution diagrams  
+- plumbing systems  
+
+Challenges include:
+
+- limited ceiling space  
+- high coordination requirements  
+
+---
+
+## Structural Engineering Firms
+
+Structural engineers design the load-bearing systems of buildings.
+
+Typical outputs:
+
+- structural framing plans  
+- beam and column sizing  
+- foundation design  
+
+Key risks:
+
+- late architectural changes affecting structural design  
+
+---
+
+## Civil Engineering Firms
+
+Civil engineers focus on site infrastructure.
+
+Responsibilities include:
+
+- grading and drainage  
+- utilities and stormwater  
+- road access and parking  
+
+---
+
+## Multi-Discipline Firms
+
+Large firms combine multiple disciplines under one organization.
+
+Advantages:
+
+- integrated design teams  
+- shared BIM environments  
+
+Challenges:
+
+- internal communication complexity  
+- departmental silos  
+
+---
+
+# Geographic Markets
+
+## United States
+
+### Code Framework
+
+Primary codes include:
+
+- International Building Code (IBC)  
+- International Mechanical Code (IMC)  
+- International Plumbing Code (IPC)  
+- National Electrical Code (NEC)  
+
+Local jurisdictions often modify these codes.
+
+### Regulatory Landscape
+
+Permits are typically issued by municipal building departments.
+
+Typical process:
+
+1. permit submission  
+2. plan review  
+3. correction cycles  
+4. permit issuance  
+
+### Deployment Considerations
+
+- decentralized regulatory environment  
+- high BIM adoption in large firms  
+- significant regional variation in requirements  
+
+---
+
+## Australia and New Zealand
+
+### Code Framework
+
+The National Construction Code (NCC) governs most projects.
+
+Supporting standards include:
+
+- Australian Standards (AS series)
+
+### Regulatory Environment
+
+Performance-based compliance frameworks are common.
+
+### Deployment Considerations
+
+- strong engineering culture  
+- relatively standardized national codes  
+
+---
+
+## United Kingdom
+
+### Code Framework
+
+Key regulations include:
+
+- Building Regulations  
+- Approved Documents  
+- British Standards  
+
+Recent regulatory changes include:
+
+- Building Safety Act  
+- Gateway approval process  
+
+### Regulatory Landscape
+
+Planning permission is handled by local planning authorities, while building control checks technical compliance.
+
+### Deployment Considerations
+
+- planning system complexity  
+- extensive documentation requirements  
+
+---
+
+## Middle East and Asia
+
+### Code Framework
+
+Many regions combine international standards with local regulations.
+
+Examples include:
+
+- Dubai Building Code  
+- Singapore Building Control Act  
+
+### Regulatory Landscape
+
+Large international projects often follow global design standards.
+
+### Deployment Considerations
+
+- rapid development cycles  
+- centralized project governance  
+
+---
+
+# Cross-Discipline Pain Points
+
+The following coordination failures are common across AEC projects.
+
+| # | Failure | Example | Cost Impact |
+|---|---|---|---|
+| 1 | Mechanical duct clash | HVAC duct intersects structural beam | redesign and delay |
+| 2 | Electrical room undersized | Equipment cannot fit in allocated space | redesign |
+| 3 | Ceiling space conflicts | Mechanical systems exceed available space | layout revisions |
+| 4 | Structural penetration conflicts | Pipe openings not coordinated | structural changes |
+| 5 | Fire protection conflicts | Sprinkler routing blocked | installation delay |
+| 6 | Equipment access ignored | Maintenance access impossible | redesign |
+| 7 | Shaft misalignment | Vertical systems not aligned between floors | rework |
+| 8 | Late architectural change | Engineering redesign required | schedule impact |
+| 9 | Code compliance gaps | Egress width insufficient | redesign |
+| 10 | Specification mismatches | Materials unavailable | procurement delay |
+
+Typical cost impact:
+
+- $20,000 to $200,000 per coordination failure  
+- schedule delays ranging from 1 to 4 weeks  
+
+---
+
+# Digital Maturity Tiers
+
+AEC firms vary widely in technological maturity.
+
+| Tier | Share of Firms | Characteristics |
+|---|---|---|
+| Leaders | 10–15% | BIM-first workflows, cloud collaboration |
+| Middle | 50–60% | Mixed CAD and BIM workflows |
+| Laggards | 30–40% | Manual QA processes |
+
+---
+
+## Leaders
+
+Characteristics include:
+
+- integrated BIM workflows  
+- automated clash detection  
+- cloud collaboration platforms  
+
+Typical tools:
+
+- Revit  
+- BIM 360  
+- Navisworks  
+
+---
+
+## Middle Tier
+
+Most firms fall into this category.
+
+Characteristics include:
+
+- mixed CAD and BIM workflows  
+- Excel-based coordination tracking  
+
+---
+
+## Laggards
+
+Characteristics include:
+
+- paper-based drawing reviews  
+- manual QA checklists  
+
+Adoption barriers include:
+
+- cost  
+- training requirements  
+- cultural resistance  
+
+---
+
+# Industry Glossary
+
+## Documents
+
 | Term | Definition |
-|------|-----------|
-| **Drawing set** | Complete package of design drawings for a project or discipline. Typically 50-500+ pages |
-| **Sheet** | Single page within a drawing set. Identified by sheet number (E-001, M-001, A-101, etc.) |
-| **Plan** | Top-down view of a floor or level. Floor plan, electrical plan, mechanical plan, etc. |
-| **Elevation** | Side view of a building or component |
-| **Section** | Cut-through view showing internal structure |
-| **Detail** | Enlarged view of a specific component or connection |
-| **Spec / Specification** | Written document describing materials, methods, and quality requirements. Accompanies drawings |
-| **Schedule** | Table of equipment, rooms, fixtures, etc. with properties (e.g., door schedule, panel schedule) |
-| **Submittal** | Package of documents submitted for review (to client, contractor, or building official) |
-
-### QA/QC Terms
-| Term | Definition |
-|------|-----------|
-| **QA/QC** | Quality Assurance / Quality Control. Review process for design documents |
-| **Redline** | Markup showing corrections needed. Traditionally in red pen, now digital (Bluebeam) |
-| **RFI** | Request for Information. Formal question from contractor to designer about unclear drawings |
-| **Change order** | Modification to construction contract due to design change or error. Costs money and time |
-| **Coordination** | Process of aligning drawings across disciplines to avoid conflicts |
-| **Clash** | Physical conflict between elements from different disciplines (e.g., duct hits beam) |
-| **As-built** | Drawing updated to reflect what was actually constructed (vs what was designed) |
-| **Punch list** | List of items to fix before project completion |
-
-### Code & Compliance Terms
-| Term | Definition |
-|------|-----------|
-| **Building code** | Legal requirements for building design and construction. IBC, NCC, etc. |
-| **NEC** | National Electrical Code (NFPA 70). US electrical installation standard |
-| **ASHRAE** | American Society of Heating, Refrigerating and Air-Conditioning Engineers. Sets HVAC standards |
-| **IBC** | International Building Code. Adopted (with amendments) by most US states |
-| **NCC** | National Construction Code. Australian building code |
-| **ADA** | Americans with Disabilities Act. Accessibility requirements (US) |
-| **DDA** | Disability Discrimination Act. Accessibility requirements (Australia) |
-| **DA** | Development Application. Planning approval process (Australia) |
-| **Egress** | Path of exit from a building. Critical life safety requirement |
-| **Fire rating** | Time a building element resists fire (e.g., 2-hour fire-rated wall) |
-
-### Technology Terms
-| Term | Definition |
-|------|-----------|
-| **BIM** | Building Information Modeling. 3D digital representation of a building |
-| **Revit** | Autodesk's BIM software. Industry standard for 3D building design |
-| **AutoCAD** | Autodesk's 2D drafting software. Still widely used for civil and some MEP work |
-| **Navisworks** | Autodesk's clash detection software. Combines models from different disciplines |
-| **Bluebeam Revu** | PDF markup software. Industry standard for drawing review and redlining |
-| **BIM 360** | Autodesk's cloud collaboration platform for BIM projects |
-| **PlanGrid** | Field collaboration tool (acquired by Autodesk). Used by contractors for on-site drawing access |
-| **CAD** | Computer-Aided Design. General term for digital design tools |
-
-### Business Terms
-| Term | Definition |
-|------|-----------|
-| **ACV** | Annual Contract Value. Revenue per client per year |
-| **FDE** | Forward Deployed Engineer. On-site engineering resource embedded at client (Palantir model) |
-| **TIC** | Testing, Inspection, and Certification. Adjacent industry to AEC |
-| **MEP** | Mechanical, Electrical, Plumbing. Combined building systems discipline |
-| **GC** | General Contractor. Builds the project |
-| **Subconsultant** | Specialty firm hired by lead designer for specific discipline work |
-| **ESOP** | Employee Stock Ownership Plan. GPD and 4Creeks are employee-owned |
+|---|---|
+| Construction Documents | Final drawings used for construction |
+| Specifications | Detailed material and system requirements |
+| Shop Drawings | Fabrication drawings from contractors |
+| RFIs | Questions submitted by contractors |
+| Submittals | Product documentation submitted for approval |
 
 ---
 
-## 5. Market Context
+## QA / QC
 
-### Market Size
-- **Global AEC market:** $13+ trillion
-- **AI in construction market:** $3.1B (2024) → projected $15.8B+ by 2030 (CAGR ~30%)
-- **AEC design software market:** ~$12B
+| Term | Definition |
+|---|---|
+| Quality Assurance | Process-oriented review procedures |
+| Quality Control | Verification of design accuracy |
+| Peer Review | Independent internal review |
+| Clash Detection | Identifying model conflicts |
+| Redlining | Annotating drawing corrections |
 
-### Industry Characteristics
-- **Conservative adoption:** AEC is one of the least digitized industries. Manual processes persist
-- **High fragmentation:** Millions of firms, most small (<50 people). Enterprise firms (500+) are a minority
-- **Regulation-heavy:** Every project must comply with building codes. Compliance is non-negotiable
-- **Project-based:** Revenue tied to individual projects, not recurring subscriptions (traditionally)
-- **Liability-driven:** Errors create professional liability. E&O insurance is mandatory. This drives QA/QC investment
+---
 
-### Why AI Is Coming to AEC Now
-1. **Computer vision maturity** — vision models can now read engineering drawings accurately
-2. **LLM capability** — natural language understanding can process building codes and specifications
-3. **Cloud infrastructure** — processing power for large drawing sets is now accessible
-4. **Industry pressure** — $177B annual cost of construction rework. Investors pushing for efficiency
-5. **Talent shortage** — not enough engineers to do the work. AI augments, doesn't replace
+## Codes and Compliance
 
-### Competitive Landscape (Key Players)
-| Company | Focus | Threat Level |
-|---------|-------|-------------|
-| Nomic AI | 380+ building codes, QA/QC + submittals + RFP | 5/5 |
-| Firmus AI | 2D drawing review (acquired by Bluebeam parent) | 4/5 |
-| Articulate | Same YC batch, targets GCs | 3/5 |
-| Autodesk | Building AI into Revit | 3/5 (medium-term) |
-| UpCodes | Building code search + AI copilot | 2/5 |
-| Trunk Tools | AI for construction workflows | 2/5 |
-| mbue | AI QA/QC for architectural review | 2/5 |
+| Term | Definition |
+|---|---|
+| IBC | International Building Code |
+| NEC | National Electrical Code |
+| Fire Rating | Required fire resistance of assemblies |
+| Egress | Safe building exit requirements |
+| Occupancy Classification | Category of building use |
+
+---
+
+## Technology
+
+| Term | Definition |
+|---|---|
+| BIM | Building Information Modeling |
+| Digital Twin | Operational building model |
+| IFC | Interoperable BIM data format |
+| Parametric Design | Rule-based geometry generation |
+| AI QA | Automated design validation |
+
+---
+
+This reference document summarizes the operational structure of the AEC industry for teams deploying AI systems, data platforms, and automation tools within design and engineering firms.

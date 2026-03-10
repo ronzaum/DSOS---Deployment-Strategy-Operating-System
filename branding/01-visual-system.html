@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Structured AI — Visual System Reference</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ================================================================
+       STRUCTURED AI — ASSET VISUAL SYSTEM
+       Base styles shared across all 5 asset types
+       ================================================================ */
+
+    :root {
+      /* Brand core */
+      --sage: #B8CDB8;
+      --sage-light: #D4E4D4;
+      --sage-muted: #E8F0E8;
+      --sage-dark: #8BAF8B;
+      --black: #000000;
+      --white: #FFFFFF;
+
+      /* Neutrals */
+      --gray-50: #FAFAFA;
+      --gray-100: #F5F5F5;
+      --gray-200: #E5E5E5;
+      --gray-300: #D4D4D4;
+      --gray-400: #A3A3A3;
+      --gray-500: #737373;
+      --gray-600: #525252;
+      --gray-700: #404040;
+      --gray-800: #262626;
+      --gray-900: #171717;
+
+      /* Functional (RAG + status) */
+      --pass: #166534;
+      --pass-bg: #DCFCE7;
+      --fail: #991B1B;
+      --fail-bg: #FEE2E2;
+      --warning: #92400E;
+      --warning-bg: #FEF3C7;
+      --info: #1E40AF;
+      --info-bg: #DBEAFE;
+
+      /* Derived accent palette — sage-adjacent */
+      --accent-teal: #94B8A8;
+      --accent-warm: #C8C4A8;
+      --accent-cool: #A8B8C8;
+
+      /* Typography scale */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --text-xs: 0.6875rem;    /* 11px */
+      --text-sm: 0.8125rem;    /* 13px */
+      --text-base: 0.9375rem;  /* 15px */
+      --text-lg: 1.125rem;     /* 18px */
+      --text-xl: 1.5rem;       /* 24px */
+      --text-2xl: 2rem;        /* 32px */
+      --text-3xl: 2.5rem;      /* 40px */
+      --text-4xl: 3.5rem;      /* 56px */
+
+      /* Spacing scale */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
+      --space-8: 64px;
+      --space-9: 96px;
+
+      /* Layout */
+      --page-max: 800px;
+      --page-padding: 48px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--gray-900);
+      background: var(--gray-100);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================================================================
+       PAGE STRUCTURE — each .page is a portrait "slide"
+       ================================================================ */
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 20px auto;
+      background: var(--white);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media print {
+      body { background: white; }
+      .page {
+        box-shadow: none;
+        margin: 0;
+        page-break-after: always;
+      }
+      .page:last-child { page-break-after: avoid; }
+    }
+
+    /* ================================================================
+       COVER PAGE
+       ================================================================ */
+
+    .cover {
+      background: var(--black);
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: var(--space-9) var(--space-8);
+      min-height: 297mm;
+    }
+
+    .cover__logo {
+      width: 48px;
+      height: 48px;
+      margin-bottom: var(--space-7);
+    }
+
+    .cover__logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .cover__type-label {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      margin-bottom: var(--space-5);
+    }
+
+    .cover__title {
+      font-size: var(--text-4xl);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: var(--space-5);
+      max-width: 560px;
+    }
+
+    .cover__subtitle {
+      font-size: var(--text-lg);
+      font-weight: 400;
+      color: var(--gray-400);
+      max-width: 480px;
+      line-height: 1.5;
+      margin-bottom: var(--space-8);
+    }
+
+    .cover__accent-line {
+      width: 64px;
+      height: 2px;
+      background: var(--sage);
+      margin-bottom: var(--space-8);
+    }
+
+    .cover__meta {
+      margin-top: auto;
+      display: flex;
+      gap: var(--space-7);
+      font-size: var(--text-xs);
+      color: var(--gray-500);
+    }
+
+    .cover__meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+
+    .cover__meta-label {
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gray-600);
+      font-size: 0.5625rem;
+    }
+
+    .cover__meta-value {
+      color: var(--gray-300);
+    }
+
+    /* ================================================================
+       CONTENT PAGES
+       ================================================================ */
+
+    .content-page {
+      padding: var(--space-7) var(--space-8);
+      min-height: 297mm;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Page header — thin bar at top of every content page */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid var(--gray-200);
+      margin-bottom: var(--space-6);
+    }
+
+    .page-header__brand {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--gray-400);
+      text-transform: uppercase;
+    }
+
+    .page-header__section {
+      font-size: var(--text-xs);
+      color: var(--gray-400);
+    }
+
+    /* Page footer */
+    .page-footer {
+      margin-top: auto;
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.5625rem;
+      color: var(--gray-400);
+      letter-spacing: 0.04em;
+    }
+
+    /* ================================================================
+       SECTION HEADERS
+       ================================================================ */
+
+    .section-label {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage-dark);
+      margin-bottom: var(--space-3);
+    }
+
+    .section-title {
+      font-size: var(--text-xl);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--black);
+      margin-bottom: var(--space-5);
+    }
+
+    .section-divider {
+      width: 32px;
+      height: 2px;
+      background: var(--sage);
+      margin-bottom: var(--space-6);
+    }
+
+    /* ================================================================
+       TYPOGRAPHY
+       ================================================================ */
+
+    h1 { font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+    h3 { font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+    h4 { font-size: var(--text-base); font-weight: 600; line-height: 1.4; }
+
+    .body-text {
+      font-size: var(--text-base);
+      color: var(--gray-700);
+      line-height: 1.7;
+    }
+
+    .caption {
+      font-size: var(--text-xs);
+      color: var(--gray-500);
+      line-height: 1.5;
+    }
+
+    .data-label {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gray-500);
+    }
+
+    /* ================================================================
+       KPI / METRIC CARDS
+       ================================================================ */
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+
+    .metric-card {
+      border: 1px solid var(--gray-200);
+      padding: var(--space-5);
+      position: relative;
+    }
+
+    .metric-card--accent {
+      border-left: 3px solid var(--sage);
+    }
+
+    .metric-card__label {
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-2);
+    }
+
+    .metric-card__value {
+      font-size: var(--text-2xl);
+      font-weight: 800;
+      color: var(--black);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: var(--space-1);
+    }
+
+    .metric-card__detail {
+      font-size: var(--text-xs);
+      color: var(--gray-400);
+    }
+
+    .metric-card__trend {
+      font-size: var(--text-xs);
+      font-weight: 600;
+    }
+
+    .metric-card__trend--up { color: var(--pass); }
+    .metric-card__trend--down { color: var(--fail); }
+
+    /* Two-column variant */
+    .metrics-grid--2col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    /* Four-column variant */
+    .metrics-grid--4col {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    /* ================================================================
+       DATA TABLES
+       ================================================================ */
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+      margin-bottom: var(--space-6);
+    }
+
+    .data-table thead th {
+      text-align: left;
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-500);
+      border-bottom: 2px solid var(--black);
+    }
+
+    .data-table tbody td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: 2px solid var(--black);
+    }
+
+    /* ================================================================
+       STATUS BADGES
+       ================================================================ */
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      border-radius: 999px;
+    }
+
+    .badge--pass { background: var(--pass-bg); color: var(--pass); }
+    .badge--fail { background: var(--fail-bg); color: var(--fail); }
+    .badge--warning { background: var(--warning-bg); color: var(--warning); }
+    .badge--info { background: var(--info-bg); color: var(--info); }
+    .badge--neutral { background: var(--gray-100); color: var(--gray-600); }
+
+    .badge__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ================================================================
+       CALLOUT BOXES
+       ================================================================ */
+
+    .callout {
+      padding: var(--space-5);
+      margin-bottom: var(--space-5);
+      border-left: 3px solid var(--sage);
+      background: var(--sage-muted);
+    }
+
+    .callout__title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--black);
+      margin-bottom: var(--space-2);
+    }
+
+    .callout__body {
+      font-size: var(--text-sm);
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+
+    .callout--dark {
+      background: var(--gray-900);
+      border-left-color: var(--sage);
+    }
+    .callout--dark .callout__title { color: var(--white); }
+    .callout--dark .callout__body { color: var(--gray-400); }
+
+    /* ================================================================
+       KEY-VALUE PAIRS
+       ================================================================ */
+
+    .kv-list {
+      margin-bottom: var(--space-6);
+    }
+
+    .kv-row {
+      display: flex;
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .kv-row:first-child {
+      border-top: 1px solid var(--gray-100);
+    }
+
+    .kv-label {
+      width: 180px;
+      flex-shrink: 0;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--gray-500);
+    }
+
+    .kv-value {
+      font-size: var(--text-sm);
+      color: var(--gray-800);
+    }
+
+    /* ================================================================
+       BULLET & NUMBERED LISTS
+       ================================================================ */
+
+    .content-list {
+      padding-left: var(--space-5);
+      margin-bottom: var(--space-5);
+    }
+
+    .content-list li {
+      font-size: var(--text-sm);
+      color: var(--gray-700);
+      margin-bottom: var(--space-2);
+      line-height: 1.6;
+    }
+
+    .content-list li strong {
+      color: var(--black);
+      font-weight: 600;
+    }
+
+    /* Numbered list with prominent numbers */
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin-bottom: var(--space-6);
+    }
+
+    .step-list__item {
+      display: flex;
+      gap: var(--space-4);
+      padding: var(--space-4) 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .step-list__number {
+      font-size: var(--text-lg);
+      font-weight: 800;
+      color: var(--sage-dark);
+      width: 32px;
+      flex-shrink: 0;
+    }
+
+    .step-list__content {
+      flex: 1;
+    }
+
+    .step-list__title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--black);
+      margin-bottom: var(--space-1);
+    }
+
+    .step-list__desc {
+      font-size: var(--text-sm);
+      color: var(--gray-500);
+    }
+
+    /* ================================================================
+       TWO-COLUMN LAYOUT
+       ================================================================ */
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .two-col--weighted {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    /* ================================================================
+       PROGRESS BAR
+       ================================================================ */
+
+    .progress-bar {
+      height: 6px;
+      background: var(--gray-200);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: var(--space-2);
+    }
+
+    .progress-bar__fill {
+      height: 100%;
+      background: var(--sage-dark);
+      border-radius: 3px;
+      transition: width 0.3s;
+    }
+
+    .progress-bar__fill--warn { background: #D97706; }
+    .progress-bar__fill--fail { background: #DC2626; }
+
+    /* ================================================================
+       TIMELINE
+       ================================================================ */
+
+    .timeline {
+      position: relative;
+      padding-left: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--gray-200);
+    }
+
+    .timeline__item {
+      position: relative;
+      padding-bottom: var(--space-5);
+    }
+
+    .timeline__dot {
+      position: absolute;
+      left: calc(-1 * var(--space-6) + 3px);
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--sage-dark);
+      border: 2px solid var(--white);
+    }
+
+    .timeline__dot--done { background: var(--sage-dark); }
+    .timeline__dot--active { background: var(--black); box-shadow: 0 0 0 3px var(--sage-light); }
+    .timeline__dot--future { background: var(--gray-300); }
+
+    .timeline__label {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: var(--space-1);
+    }
+
+    .timeline__title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--black);
+      margin-bottom: var(--space-1);
+    }
+
+    .timeline__desc {
+      font-size: var(--text-xs);
+      color: var(--gray-500);
+    }
+
+    /* ================================================================
+       CHART PLACEHOLDER
+       ================================================================ */
+
+    .chart-placeholder {
+      border: 2px dashed var(--gray-200);
+      padding: var(--space-7) var(--space-5);
+      text-align: center;
+      margin-bottom: var(--space-6);
+    }
+
+    .chart-placeholder__label {
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--gray-400);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ================================================================
+       UTILITY
+       ================================================================ */
+
+    .mb-0 { margin-bottom: 0; }
+    .mb-2 { margin-bottom: var(--space-2); }
+    .mb-4 { margin-bottom: var(--space-4); }
+    .mb-6 { margin-bottom: var(--space-6); }
+    .mb-8 { margin-bottom: var(--space-8); }
+    .mt-6 { margin-top: var(--space-6); }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PAGE 1: COVER
+       ============================================================ -->
+  <div class="page">
+    <div class="cover">
+      <div class="cover__logo">
+        <img src="brand-logo-icon-dark.png" alt="Structured AI">
+      </div>
+      <div class="cover__type-label">Client Kickoff Deck</div>
+      <div class="cover__accent-line"></div>
+      <h1 class="cover__title">Syska Hennessy Group</h1>
+      <p class="cover__subtitle">
+        AI-powered QA/QC deployment plan for MEP drawing review automation across electrical, mechanical, and plumbing disciplines.
+      </p>
+
+      <div class="cover__meta">
+        <div class="cover__meta-item">
+          <span class="cover__meta-label">Prepared by</span>
+          <span class="cover__meta-value">Structured AI</span>
+        </div>
+        <div class="cover__meta-item">
+          <span class="cover__meta-label">Date</span>
+          <span class="cover__meta-value">March 2026</span>
+        </div>
+        <div class="cover__meta-item">
+          <span class="cover__meta-label">Confidential</span>
+          <span class="cover__meta-value">For internal use only</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PAGE 2: TYPOGRAPHY & COLOR REFERENCE
+       ============================================================ -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-header">
+        <span class="page-header__brand">Structured AI</span>
+        <span class="page-header__section">Visual System Reference</span>
+      </div>
+
+      <div class="section-label">Typography</div>
+      <div class="section-title">Type Scale</div>
+      <div class="section-divider"></div>
+
+      <div style="margin-bottom: var(--space-7);">
+        <h1 class="mb-4">Display — 40px / 800 weight</h1>
+        <h2 class="mb-4">Heading — 24px / 700 weight</h2>
+        <h3 class="mb-4">Subheading — 18px / 600 weight</h3>
+        <h4 class="mb-4">Section head — 15px / 600 weight</h4>
+        <p class="body-text mb-4">Body text — 15px / 400 weight, used for paragraphs, descriptions, and long-form content. Color: gray-700 for comfortable reading.</p>
+        <p class="caption mb-4">Caption — 11px / 400 weight, used for metadata, timestamps, and secondary information.</p>
+        <span class="data-label">Data Label — 11px / 600 weight / uppercase / tracked</span>
+      </div>
+
+      <div class="section-label">Color</div>
+      <div class="section-title">Brand Palette</div>
+      <div class="section-divider"></div>
+
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: var(--space-6);">
+        <div>
+          <div style="height: 64px; background: var(--black); margin-bottom: 8px;"></div>
+          <div class="data-label">Black</div>
+          <div class="caption">#000000</div>
+        </div>
+        <div>
+          <div style="height: 64px; background: var(--sage); margin-bottom: 8px;"></div>
+          <div class="data-label">Sage</div>
+          <div class="caption">#B8CDB8</div>
+        </div>
+        <div>
+          <div style="height: 64px; background: var(--sage-light); margin-bottom: 8px;"></div>
+          <div class="data-label">Sage Light</div>
+          <div class="caption">#D4E4D4</div>
+        </div>
+        <div>
+          <div style="height: 64px; background: var(--sage-muted); margin-bottom: 8px;"></div>
+          <div class="data-label">Sage Muted</div>
+          <div class="caption">#E8F0E8</div>
+        </div>
+        <div>
+          <div style="height: 64px; background: var(--white); border: 1px solid var(--gray-200); margin-bottom: 8px;"></div>
+          <div class="data-label">White</div>
+          <div class="caption">#FFFFFF</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: var(--space-6);">
+        <div>
+          <div style="height: 40px; background: var(--pass-bg); border-left: 3px solid var(--pass); margin-bottom: 8px;"></div>
+          <div class="data-label">Pass</div>
+        </div>
+        <div>
+          <div style="height: 40px; background: var(--fail-bg); border-left: 3px solid var(--fail); margin-bottom: 8px;"></div>
+          <div class="data-label">Fail</div>
+        </div>
+        <div>
+          <div style="height: 40px; background: var(--warning-bg); border-left: 3px solid var(--warning); margin-bottom: 8px;"></div>
+          <div class="data-label">Warning</div>
+        </div>
+        <div>
+          <div style="height: 40px; background: var(--info-bg); border-left: 3px solid var(--info); margin-bottom: 8px;"></div>
+          <div class="data-label">Info</div>
+        </div>
+        <div>
+          <div style="height: 40px; background: var(--gray-100); border-left: 3px solid var(--gray-400); margin-bottom: 8px;"></div>
+          <div class="data-label">Neutral</div>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>Structured AI</span>
+        <span>Visual System v1.0</span>
+        <span>Page 2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PAGE 3: COMPONENT SHOWCASE — Metrics, Tables, Badges
+       ============================================================ -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-header">
+        <span class="page-header__brand">Structured AI</span>
+        <span class="page-header__section">Components</span>
+      </div>
+
+      <div class="section-label">Data Display</div>
+      <div class="section-title">Metric Cards</div>
+      <div class="section-divider"></div>
+
+      <!-- 3-col metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card metric-card--accent">
+          <div class="metric-card__label">Active Deployments</div>
+          <div class="metric-card__value">5</div>
+          <div class="metric-card__detail">across 5 client firms</div>
+        </div>
+        <div class="metric-card metric-card--accent">
+          <div class="metric-card__label">Error Detection Rate</div>
+          <div class="metric-card__value">42%</div>
+          <div class="metric-card__trend metric-card__trend--up">+8% vs baseline</div>
+        </div>
+        <div class="metric-card metric-card--accent">
+          <div class="metric-card__label">Review Turnaround</div>
+          <div class="metric-card__value">2.3 hrs</div>
+          <div class="metric-card__trend metric-card__trend--up">-61% reduction</div>
+        </div>
+      </div>
+
+      <!-- 4-col metrics -->
+      <div class="metrics-grid metrics-grid--4col mb-6">
+        <div class="metric-card">
+          <div class="metric-card__label">Drawings Scanned</div>
+          <div class="metric-card__value">1,247</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card__label">Issues Found</div>
+          <div class="metric-card__value">389</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card__label">False Positive Rate</div>
+          <div class="metric-card__value">12%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card__label">Avg. Scan Time</div>
+          <div class="metric-card__value">8.2s</div>
+        </div>
+      </div>
+
+      <div class="section-label">Data Display</div>
+      <div class="section-title">Tables</div>
+      <div class="section-divider"></div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Stage</th>
+            <th>Adoption</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Syska Hennessy</strong></td>
+            <td>Phase 2 — Expansion</td>
+            <td>78% (47/60 engineers)</td>
+            <td><span class="badge badge--pass"><span class="badge__dot"></span>On Track</span></td>
+          </tr>
+          <tr>
+            <td><strong>GPD Group</strong></td>
+            <td>Phase 1 — Pilot</td>
+            <td>45% (15/33 engineers)</td>
+            <td><span class="badge badge--warning"><span class="badge__dot"></span>At Risk</span></td>
+          </tr>
+          <tr>
+            <td><strong>Auld & White</strong></td>
+            <td>Intake — Onboarding</td>
+            <td>—</td>
+            <td><span class="badge badge--info"><span class="badge__dot"></span>Onboarding</span></td>
+          </tr>
+          <tr>
+            <td><strong>4Creeks</strong></td>
+            <td>Phase 1 — Pilot</td>
+            <td>62% (8/13 engineers)</td>
+            <td><span class="badge badge--pass"><span class="badge__dot"></span>On Track</span></td>
+          </tr>
+          <tr>
+            <td><strong>SJB</strong></td>
+            <td>Intake — Onboarding</td>
+            <td>—</td>
+            <td><span class="badge badge--neutral"><span class="badge__dot"></span>Pending</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="section-label">Status</div>
+      <div class="section-title">Badges</div>
+      <div class="section-divider"></div>
+
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: var(--space-6);">
+        <span class="badge badge--pass"><span class="badge__dot"></span>On Track</span>
+        <span class="badge badge--warning"><span class="badge__dot"></span>At Risk</span>
+        <span class="badge badge--fail"><span class="badge__dot"></span>Blocked</span>
+        <span class="badge badge--info"><span class="badge__dot"></span>In Progress</span>
+        <span class="badge badge--neutral"><span class="badge__dot"></span>Pending</span>
+      </div>
+
+      <div class="page-footer">
+        <span>Structured AI</span>
+        <span>Visual System v1.0</span>
+        <span>Page 3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PAGE 4: COMPONENT SHOWCASE — Callouts, KV, Lists, Timeline
+       ============================================================ -->
+  <div class="page">
+    <div class="content-page">
+      <div class="page-header">
+        <span class="page-header__brand">Structured AI</span>
+        <span class="page-header__section">Components</span>
+      </div>
+
+      <div class="section-label">Highlight</div>
+      <div class="section-title">Callout Boxes</div>
+      <div class="section-divider"></div>
+
+      <div class="callout">
+        <div class="callout__title">Key Insight</div>
+        <div class="callout__body">Engineers spend 30%+ of their time manually checking drawings — and still miss 10-20% of errors. A single missed error can cost $50K-$500K+ in construction rework.</div>
+      </div>
+
+      <div class="callout callout--dark">
+        <div class="callout__title">Quote — Raymond Zhao, CEO</div>
+        <div class="callout__body">"The bottleneck is understanding what that actually means. We need people who've done QA/QC before."</div>
+      </div>
+
+      <div class="section-label">Data</div>
+      <div class="section-title">Key-Value Pairs</div>
+      <div class="section-divider"></div>
+
+      <div class="kv-list">
+        <div class="kv-row">
+          <div class="kv-label">Client</div>
+          <div class="kv-value">Syska Hennessy Group</div>
+        </div>
+        <div class="kv-row">
+          <div class="kv-label">Deployment Stage</div>
+          <div class="kv-value">Phase 2 — Expansion</div>
+        </div>
+        <div class="kv-row">
+          <div class="kv-label">Primary Discipline</div>
+          <div class="kv-value">Electrical (MEP)</div>
+        </div>
+        <div class="kv-row">
+          <div class="kv-label">Champion</div>
+          <div class="kv-value">Sarah Chen, Senior Electrical Engineer</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="section-label">Process</div>
+          <div class="section-title">Steps</div>
+          <div class="section-divider"></div>
+
+          <ol class="step-list">
+            <li class="step-list__item">
+              <span class="step-list__number">01</span>
+              <div class="step-list__content">
+                <div class="step-list__title">Symbol Library Indexing</div>
+                <div class="step-list__desc">Index current + legacy symbol variants</div>
+              </div>
+            </li>
+            <li class="step-list__item">
+              <span class="step-list__number">02</span>
+              <div class="step-list__content">
+                <div class="step-list__title">Check Profile Configuration</div>
+                <div class="step-list__desc">Design firm vs contractor review mode</div>
+              </div>
+            </li>
+            <li class="step-list__item">
+              <span class="step-list__number">03</span>
+              <div class="step-list__content">
+                <div class="step-list__title">Pilot with Champion</div>
+                <div class="step-list__desc">2-3 real projects, weekly tuning</div>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div>
+          <div class="section-label">Timeline</div>
+          <div class="section-title">Phases</div>
+          <div class="section-divider"></div>
+
+          <div class="timeline">
+            <div class="timeline__item">
+              <div class="timeline__dot timeline__dot--done"></div>
+              <div class="timeline__label">Week 1-2</div>
+              <div class="timeline__title">Onboarding</div>
+              <div class="timeline__desc">Symbol indexing, check config, pilot setup</div>
+            </div>
+            <div class="timeline__item">
+              <div class="timeline__dot timeline__dot--active"></div>
+              <div class="timeline__label">Week 3-6</div>
+              <div class="timeline__title">Pilot</div>
+              <div class="timeline__desc">Champion + 2-3 engineers, weekly tuning</div>
+            </div>
+            <div class="timeline__item">
+              <div class="timeline__dot timeline__dot--future"></div>
+              <div class="timeline__label">Week 7-12</div>
+              <div class="timeline__title">Expansion</div>
+              <div class="timeline__desc">Roll out to full engineering team</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">Placeholder</div>
+      <div class="section-title">Chart Area</div>
+      <div class="section-divider"></div>
+
+      <div class="chart-placeholder">
+        <div class="chart-placeholder__label">Adoption curve — weekly active users over 12 weeks</div>
+      </div>
+
+      <div class="page-footer">
+        <span>Structured AI</span>
+        <span>Visual System v1.0</span>
+        <span>Page 4</span>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

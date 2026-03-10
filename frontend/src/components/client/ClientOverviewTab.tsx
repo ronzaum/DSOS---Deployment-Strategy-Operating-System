@@ -62,7 +62,7 @@ function deriveInterventionTriggers(
     if (s.includes("progress") || s.includes("planned")) {
       upcoming.push({
         date: phase.startDate || "",
-        metric: phase.name || phase.phase || "Phase",
+        metric: phase.phase || "Phase",
         action: phase.timeline || phase.duration || "Timeline TBC",
         outcome: "Upcoming",
       });
@@ -82,7 +82,7 @@ function deriveNextAction(phases: DeploymentPhase[], issues: ClientIssue[]): str
     const s = p.status.toLowerCase();
     return s.includes("progress") || s.includes("planned");
   });
-  if (nextPhase) return nextPhase.name || nextPhase.phase || null;
+  if (nextPhase) return nextPhase.phase || null;
 
   const openIssue = issues.find((i) => i.status?.toLowerCase().includes("open"));
   return openIssue?.title || null;
@@ -119,86 +119,6 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Profile */}
-        <InfoCard title="Profile" rows={[
-          ["Sector", profile.sector],
-          ["Size", profile.size],
-          ["Disciplines", profile.disciplines || profile.inspectionTypes],
-          ["Geography", profile.geography],
-          ["Founded", profile.founded],
-          ["Key Contact", profile.keyContact],
-          ["Source", profile.source],
-          ["Date Created", profile.dateCreated],
-        ]} />
-
-        {/* Commercial */}
-        <InfoCard title="Commercial" rows={[
-          ["Status", commercial.contractStatus],
-          ["Value", commercial.contractValue],
-          ["Term", commercial.term],
-          ["Renewal", commercial.renewalDate],
-          ["Economic Buyer", commercial.economicBuyer],
-          ["Expansion", commercial.expansionPotential],
-          ["Success Criteria", commercial.successCriteria],
-        ]} />
-
-        {/* Deployment State — adoption progress bar removed (shown in Quick Metrics) */}
-        <div className="rounded-lg border border-border bg-card p-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Deployment State</h3>
-          <div className="space-y-3 text-sm">
-            <KV label="Stage" value={ds.stage} />
-            <KV label="Phase" value={ds.phase} />
-            {ds.featuresLive && (
-              <div>
-                <span className="text-muted-foreground text-xs">Features Live</span>
-                <p className="text-foreground text-xs mt-1">{ds.featuresLive}</p>
-              </div>
-            )}
-            <KV label="Users" value={ds.users} />
-            <KV label="Improvement" value={ds.baselineImprovement} />
-            {/* Per-feature adoption breakdown */}
-            {ds.adoptionByFeature && ds.adoptionByFeature.length > 0 && (
-              <div className="pt-2">
-                <span className="text-muted-foreground text-xs">Adoption by Feature</span>
-                <div className="space-y-2 mt-2">
-                  {ds.adoptionByFeature.map((f, idx) => (
-                    <div key={idx}>
-                      <div className="flex justify-between mb-0.5">
-                        <span className="text-xs text-muted-foreground">{f.feature}</span>
-                        <span className="text-xs font-mono text-foreground">{f.percent}%</span>
-                      </div>
-                      <div className="w-full h-1 rounded-full bg-secondary overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${f.percent >= 70 ? "bg-success" : f.percent >= 40 ? "bg-warning" : "bg-destructive"}`}
-                          style={{ width: `${f.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Metrics */}
-        <div className="rounded-lg border border-border bg-card p-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Quick Metrics</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <Metric label="Adoption" value={adoption !== null ? `${adoption}%` : "—"} />
-            <Metric label="Open Issues" value={String(openIssues)} />
-            <Metric label="Total Issues" value={String(issues.length)} />
-            <Metric label="Interactions" value={String(interactions.length)} />
-          </div>
-          {issues.length > 0 && (
-            <div className="mt-4">
-              <IssueResolution issues={issues} />
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* KPI Indicators */}
       <div className="rounded-lg border border-border bg-card p-5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">KPI Indicators</h3>
@@ -234,7 +154,7 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
             </div>
           </div>
 
-          {/* Lagging Indicators — Open Issues removed (already in Quick Metrics number tile) */}
+          {/* Lagging Indicators */}
           <div>
             <div className="flex items-center gap-2 mb-3">
               <TrendingDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -308,6 +228,54 @@ export function ClientOverviewTab({ client }: { client: ClientApiResponse }) {
           )}
         </div>
       )}
+
+      {/* Info cards grid — Profile, Commercial, Deployment State, Quick Metrics */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Profile */}
+        <InfoCard title="Profile" rows={[
+          ["Sector", profile.sector],
+          ["Size", profile.size],
+          ["Disciplines", profile.disciplines || profile.inspectionTypes],
+          ["Geography", profile.geography],
+          ["Key Contact", profile.keyContact],
+          ["Source", profile.source],
+        ]} />
+
+        {/* Commercial */}
+        <InfoCard title="Commercial" rows={[
+          ["Status", commercial.contractStatus],
+          ["Value", commercial.contractValue],
+          ["Term", commercial.term],
+          ["Renewal", commercial.renewalDate],
+          ["Economic Buyer", commercial.economicBuyer],
+          ["Expansion", commercial.expansionPotential],
+          ["Success Criteria", commercial.successCriteria],
+        ]} />
+
+        {/* Deployment State */}
+        <InfoCard title="Deployment State" rows={[
+          ["Stage", ds.stage],
+          ["Features Live", ds.featuresLive],
+          ["Users", ds.users],
+          ["Improvement", ds.baselineImprovement],
+        ]} />
+
+        {/* Quick Metrics */}
+        <div className="rounded-lg border border-border bg-card p-5 min-h-[200px]">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">Quick Metrics</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <Metric label="Adoption" value={adoption !== null ? `${adoption}%` : "—"} />
+            <Metric label="Open Issues" value={String(openIssues)} />
+            <Metric label="Total Issues" value={String(issues.length)} />
+            <Metric label="Interactions" value={String(interactions.length)} />
+          </div>
+          {issues.length > 0 && (
+            <div className="mt-4">
+              <IssueResolution issues={issues} />
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -319,29 +287,22 @@ function outcomeBadge(outcome: string): string {
   return "badge-minor";
 }
 
-/** Key-value pair row. Stacks label above value when value exceeds 45 chars. */
+/** Key-value pair row. Always inline with justify-between for consistent alignment.
+ *  Long values wrap naturally via text-right. */
 function KV({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
-  if (value.length > 45) {
-    return (
-      <div>
-        <span className="text-xs text-muted-foreground mb-0.5 block">{label}</span>
-        <span className="text-foreground text-xs">{value}</span>
-      </div>
-    );
-  }
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      <span className="text-foreground text-right">{value}</span>
+      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
+      <span className="text-xs text-foreground text-right">{value}</span>
     </div>
   );
 }
 
-/** Card with title and rows of key-value pairs */
+/** Card with title and rows of key-value pairs. min-h ensures grid alignment. */
 function InfoCard({ title, rows }: { title: string; rows: [string, string | undefined][] }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-5">
+    <div className="rounded-lg border border-border bg-card p-5 min-h-[200px]">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{title}</h3>
       <div className="space-y-3 text-sm">
         {rows.filter(([, v]) => v).map(([label, value]) => (

@@ -182,7 +182,7 @@ function parsePhaseHeading(heading) {
     .trim()
     .replace(/\s*—\s*$/, '');
 
-  return { name, timeline, status };
+  return { phase: name, timeline, status };
 }
 
 module.exports = {

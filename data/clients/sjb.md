@@ -140,6 +140,13 @@
 | Beaudene Fulwood | Director (Melbourne) | Secondary — Melbourne studio lead | Detail-oriented, focused on studio operations and project delivery | Medium | Needs to see value for Melbourne studio specifically. Gate to Melbourne-wide deployment |
 | Nigel Morris | Director (Melbourne) | Tertiary — observing | Senior leadership, observing from a distance. Will engage when results are proven | Low | Long-term expansion stakeholder. Not yet engaged directly |
 
+
+## Priority Override
+- **Set:** 2026-03-10
+- **Priority:** high
+- **Reason:** foundational product not working
+- **Set by:** DS
+
 ## Playbook Contributions
 - No contributions yet (Phase 0). Potential contributions:
   - International / remote deployment patterns

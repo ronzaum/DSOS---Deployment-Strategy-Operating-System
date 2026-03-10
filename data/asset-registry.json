@@ -189,5 +189,22 @@
     "createdAt": "2026-03-10T21:14:08.974Z",
     "feedback": [],
     "notes": null
+  },
+  {
+    "id": "d3db964c-47b1-4a76-873b-ad3ecfa6e8ba",
+    "type": "weekly-brief",
+    "clientSlug": null,
+    "featureId": null,
+    "timeWindow": null,
+    "style": "B",
+    "format": "portrait",
+    "colorMode": null,
+    "density": null,
+    "status": "final",
+    "htmlPath": "generated/assets/d3db964c-47b1-4a76-873b-ad3ecfa6e8ba.html",
+    "pdfPath": "generated/assets/d3db964c-47b1-4a76-873b-ad3ecfa6e8ba.pdf",
+    "createdAt": "2026-03-10T21:29:23.189Z",
+    "feedback": [],
+    "notes": null
   }
 ]

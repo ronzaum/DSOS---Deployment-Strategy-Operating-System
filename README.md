@@ -1,5 +1,8 @@
 # DS-OS — Deployment Strategy Operating System
 
+**Live demo:** [structured-ai-dsos.onrender.com](https://structured-ai-dsos.onrender.com)
+Access code: `iloveregulations`
+
 A system that structures the full lifecycle of AI deployments into AEC engineering firms —
 from first client contact through feature iteration, issue resolution, and knowledge
 compounding. Built for Structured AI.
